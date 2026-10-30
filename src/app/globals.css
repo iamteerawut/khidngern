@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), var(--font-plex-sans), ui-monospace, monospace; /* Plex Mono has no Thai or ฿ */
+}
+
+@theme {
+  --color-ink: #1c1c1e;
+  --color-ink-soft: #636366;
+  --color-mist: #f2f2f7;
+  --color-line: #e1e1e6;
+  --color-jade: #0e7d57;
+  --color-jade-deep: #0a6647;
+  --color-jade-soft: #e3f6ee;
+  --color-signal: #c4281c;
+  --color-signal-soft: #fdecea;
+  --color-sun: #f5b63d;
+  --color-sun-soft: #fdf1d4;
+  --color-slip: #ffffff;
+
+  /* Type scale. Line heights are Thai-safe (>= 1.35): tone marks and vowels need room above and below. */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.5;
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.5;
+  --text-lg--line-height: 1.45;
+  --text-xl--line-height: 1.4;
+  --text-2xl--line-height: 1.35;
+  --text-3xl--line-height: 1.4;
+  --text-4xl--line-height: 1.2;
+  --text-5xl--line-height: 1.15;
+
+  --animate-sheet-up: sheet-up 0.25s ease-out;
+  --animate-fade-in: fade-in 0.2s;
+  --animate-blink: blink 1s steps(2) infinite;
+  --animate-flash: flash 1.8s ease-out;
+
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes flash { from { background-color: var(--color-jade-soft); } }
+}
+
+@layer base {
+  html, body { background: var(--color-mist); color: var(--color-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; line-height: 1.5; }
+  button { cursor: pointer; text-align: inherit; }
+  /* No 300ms tap delay or double-tap-to-zoom on controls. */
+  a, button, input, select, textarea, label { touch-action: manipulation; }
+  body { min-height: 100dvh; }
+  :focus-visible { outline: 3px solid var(--color-jade); outline-offset: 2px; border-radius: 8px; }
+}
+
+/* Torn-paper edge for the settle-up slip: a body block plus a row of triangles top and bottom. */
+@utility slip-edge {
+  --tooth: 8px;
+  mask:
+    linear-gradient(#000, #000) 0 var(--tooth) / 100% calc(100% - 2 * var(--tooth)) no-repeat,
+    conic-gradient(from 135deg at top, #000 0 90deg, #0000 0) top / calc(2 * var(--tooth)) var(--tooth) repeat-x,
+    conic-gradient(from -45deg at bottom, #000 0 90deg, #0000 0) bottom / calc(2 * var(--tooth)) var(--tooth) repeat-x;
+}
+
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

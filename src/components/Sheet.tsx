@@ -1,0 +1,107 @@
+"use client";
+
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faXmark } from "@fortawesome/free-solid-svg-icons";
+import { useCallback, useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useI18n } from "@/lib/i18n";
+import { cx, iconButton } from "@/lib/ui";
+
+interface Props {
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  /** Pinned to the bottom of the sheet, e.g. the primary action. */
+  footer?: ReactNode;
+  /** Wider on tablets and landscape phones, for sheets that lay out in two columns. */
+  wide?: boolean;
+  /** Change this number to scroll the sheet back to the top (e.g. after "save and add another"). */
+  topSignal?: number;
+}
+
+const EXIT_MS = 200;
+const DISMISS_DISTANCE = 100; // px dragged down to dismiss
+const DISMISS_SPEED = 0.6; // px/ms flick
+
+export function Sheet({ title, onClose, children, footer, wide, topSignal }: Props) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (topSignal) scroller.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [topSignal]);
+  const [closing, setClosing] = useState(false);
+  const [drag, setDrag] = useState<number | null>(null);
+  const start = useRef<{ y: number; at: number } | null>(null);
+
+  // Slide out, then tell the parent. A timer (not animationend) so reduced-motion still closes.
+  const dismiss = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    setTimeout(onClose, EXIT_MS);
+  }, [closing, onClose]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismiss();
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [dismiss]);
+
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    start.current = { y: e.clientY, at: Date.now() };
+    setDrag(0);
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (start.current) setDrag(Math.max(0, e.clientY - start.current.y));
+  };
+  const onUp = () => {
+    const s = start.current;
+    start.current = null;
+    if (!s || drag === null) return;
+    const speed = drag / Math.max(1, Date.now() - s.at);
+    setDrag(null);
+    if (drag > DISMISS_DISTANCE || (speed > DISMISS_SPEED && drag > 30)) dismiss();
+  };
+
+  return (
+    <>
+      <div className={cx("fixed inset-0 z-10 animate-fade-in bg-ink/45 transition-opacity duration-200", closing && "opacity-0")} onClick={dismiss} />
+      <div
+        className={cx(
+          // A bottom sheet on phones; a centred dialog from tablet width up.
+          "fixed inset-x-0 bottom-0 z-11 mx-auto flex max-h-[94dvh] max-w-[520px] animate-sheet-up flex-col rounded-t-3xl bg-mist outline-none",
+          "md:inset-y-0 md:my-auto md:h-fit md:max-h-[90dvh] md:rounded-3xl",
+          wide ? "md:max-w-[720px]" : "md:max-w-[520px]",
+        )}
+        style={{
+          transform: closing ? "translateY(100%)" : drag ? `translateY(${drag}px)` : undefined,
+          transition: drag !== null ? "none" : `transform ${EXIT_MS}ms ease-in`,
+        }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={ref}
+        tabIndex={-1}
+      >
+        <div ref={scroller} className="overflow-y-auto overscroll-contain px-4 pb-4">
+          <div className="cursor-grab touch-none pb-2 pt-2.5 [@media(max-height:500px)]:pb-0 [@media(max-height:500px)]:pt-1.5" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+            <div className="mx-auto h-[5px] w-11 rounded-full bg-[#c6cfcb]" />
+          </div>
+          <div className="mb-3.5 flex items-center [@media(max-height:500px)]:mb-1">
+            <h2 id={titleId} className="flex-1 text-xl font-bold">{title}</h2>
+            <button className={iconButton} onClick={dismiss} aria-label={t.close}><FontAwesomeIcon icon={faXmark} /></button>
+          </div>
+          {children}
+        </div>
+        {footer && <div className="border-t border-line bg-mist px-4 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3">{footer}</div>}
+      </div>
+    </>
+  );
+}

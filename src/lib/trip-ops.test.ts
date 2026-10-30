@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { COLORS } from "./constants.ts";
+import { isMemberInUse, newestFirst, newTrip, renamedMember, withExpense, withMember, withoutExpense, withoutMember, withoutPayment, withoutTopup, withPayment, withPromptPayId, withTopup } from "./trip-ops.ts";
+import type { Expense, Trip } from "./types.ts";
+
+const expense = (id: string, amount = 100): Expense => ({ id, ts: 1, name: "", category: "food", amount, currency: "THB", rate: 1, thb: amount, payer: "a", split: ["a"] });
+const trip: Trip = newTrip({ name: "T" }, "t1", 5);
+
+test("a new trip is empty and active, and keeps the details it was given", () => {
+  const t = newTrip({ name: "Osaka", startDate: "2026-11-12", currency: "JPY", rate: 0.23 }, "t2", 9);
+  assert.deepEqual(t, { name: "Osaka", startDate: "2026-11-12", currency: "JPY", rate: 0.23, id: "t2", status: "active", members: [], fund: [], expenses: [], payments: [], createdAt: 9 });
+});
+
+test("trips are listed newest first without touching the input", () => {
+  const list = [newTrip({ name: "A" }, "a", 1), newTrip({ name: "C" }, "c", 3), newTrip({ name: "B" }, "b", 2)];
+  assert.deepEqual(newestFirst(list).map((t) => t.id), ["c", "b", "a"]);
+  assert.deepEqual(list.map((t) => t.id), ["a", "c", "b"]);
+});
+
+test("saving an expense adds a new one and replaces an edited one in place", () => {
+  const one = withExpense(withExpense(trip, expense("e1")), expense("e2"));
+  assert.deepEqual(one.expenses.map((e) => e.id), ["e1", "e2"]);
+  const edited = withExpense(one, expense("e1", 250));
+  assert.deepEqual(edited.expenses.map((e) => [e.id, e.amount]), [["e1", 250], ["e2", 100]]);
+  assert.equal(trip.expenses.length, 0, "the original trip is untouched");
+});
+
+test("undoing a delete puts the expense back once, even if tapped twice", () => {
+  const e = expense("e1");
+  const deleted = withoutExpense(withExpense(trip, e), "e1");
+  assert.equal(deleted.expenses.length, 0);
+  assert.equal(withExpense(withExpense(deleted, e), e).expenses.length, 1);
+});
+
+const withTwo = withMember(withMember(trip, "a", "Bow"), "b", "Ink");
+
+test("people are added with the next colour of the palette, which wraps around", () => {
+  assert.deepEqual(withTwo.members.map((m) => m.color), [COLORS[0], COLORS[1]]);
+  const many = Array.from({ length: COLORS.length + 1 }, (_, i) => i).reduce((t, i) => withMember(t, `m${i}`, `P${i}`), trip);
+  assert.equal(many.members.at(-1)!.color, COLORS[0]);
+});
+
+test("renaming and setting a PromptPay id change only that person", () => {
+  const renamed = renamedMember(withTwo, "a", "Bowie");
+  assert.deepEqual(renamed.members.map((m) => m.name), ["Bowie", "Ink"]);
+  const paid = withPromptPayId(withTwo, "b", "0812345678");
+  assert.deepEqual(paid.members.map((m) => m.promptPayId), [undefined, "0812345678"]);
+  assert.equal(withPromptPayId(paid, "b", undefined).members[1].promptPayId, undefined, "cleared");
+});
+
+test("a person can be removed only while nothing refers to them", () => {
+  assert.equal(isMemberInUse(withTwo, "a"), false);
+  assert.deepEqual(withoutMember(withTwo, "a").members.map((m) => m.id), ["b"]);
+  assert.equal(isMemberInUse(withExpense(withTwo, { ...expense("e"), payer: "a", split: ["b"] }), "a"), true, "paid an expense");
+  assert.equal(isMemberInUse(withExpense(withTwo, { ...expense("e"), payer: "fund", split: ["b"] }), "b"), true, "shares an expense");
+  assert.equal(isMemberInUse(withTopup(withTwo, { id: "f", memberId: "a", amount: 1, ts: 1 }), "a"), true, "topped up the fund");
+  assert.equal(isMemberInUse(withPayment(withTwo, { id: "p", from: "a", to: "b", amount: 1, ts: 1 }), "b"), true, "was paid back");
+});
+
+test("top-ups and payments are added and removed by id", () => {
+  const funded = withTopup(withTwo, { id: "f1", memberId: "a", amount: 500, ts: 1 });
+  assert.equal(funded.fund.length, 1);
+  assert.equal(withoutTopup(funded, "f1").fund.length, 0);
+  assert.equal(withoutTopup(funded, "missing").fund.length, 1);
+  const settled = withPayment(withTwo, { id: "p1", from: "a", to: "b", amount: 50, ts: 1 });
+  assert.equal(settled.payments.length, 1);
+  assert.equal(withoutPayment(settled, "p1").payments.length, 0);
+});

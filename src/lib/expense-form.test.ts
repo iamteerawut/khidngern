@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buildExpense, type ExpenseFields } from "./expense-form.ts";
+import { fromDateInput, toDateInput } from "./dates.ts";
+
+const fields: ExpenseFields = {
+  amount: 100, currency: "CNY", rate: 5, category: "food", name: "  Hotpot ", payer: "a", sharers: ["a", "b"],
+  choice: "equal", weights: {}, date: "2026-11-12", place: " Qingdao ",
+};
+let n = 0;
+const newId = () => `new-${++n}`;
+
+test("a new expense gets an id, the baht value and trimmed text", () => {
+  const e = buildExpense(fields, null, newId);
+  assert.equal(e.id, "new-1");
+  assert.equal(e.thb, 500);
+  assert.equal(e.name, "Hotpot");
+  assert.equal(e.place, "Qingdao");
+  assert.equal(e.ts, fromDateInput("2026-11-12", e.ts));
+  assert.equal("splitMode" in e, false, "an equal split stores no mode");
+});
+
+test("an empty place is dropped", () => {
+  assert.equal(buildExpense({ ...fields, place: "   " }, null, newId).place, undefined);
+});
+
+test("a custom split stores its mode and the numbers of the people sharing only", () => {
+  const e = buildExpense({ ...fields, choice: "percent", weights: { a: "70", b: "30", gone: "99" } }, null, newId);
+  assert.equal(e.splitMode, "percent");
+  assert.deepEqual(e.weights, { a: 70, b: 30 });
+});
+
+test("editing keeps the id, and keeps the time of day if the day is unchanged", () => {
+  const before = buildExpense(fields, null, newId);
+  const same = buildExpense({ ...fields, amount: 120 }, before, newId);
+  assert.deepEqual([same.id, same.ts, same.thb], [before.id, before.ts, 600]);
+  const moved = buildExpense({ ...fields, date: "2026-11-13" }, before, newId);
+  assert.equal(toDateInput(moved.ts), "2026-11-13");
+});

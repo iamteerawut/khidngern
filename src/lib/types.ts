@@ -1,0 +1,72 @@
+export type CategoryId = "food" | "drink" | "travel" | "stay" | "shop" | "fun" | "other";
+
+export const FUND = "fund" as const;
+export type PayerId = string | typeof FUND;
+
+export interface Member {
+  id: string;
+  name: string;
+  color: string;
+  /** Digits only: a 10-digit mobile number, 13-digit national ID or 15-digit e-wallet ID. */
+  promptPayId?: string;
+}
+
+export interface FundEntry {
+  id: string;
+  memberId: string;
+  amount: number;
+  ts: number;
+}
+
+/** How an expense is shared. Equal is the default (no mode stored); otherwise `weights` hold each person's part. */
+export type SplitMode = "shares" | "percent" | "amount";
+export type PayMethod = "cash" | "card" | "transfer";
+
+export interface Expense {
+  id: string;
+  name: string;
+  category: CategoryId;
+  amount: number;
+  currency: string;
+  rate: number;
+  thb: number;
+  payer: PayerId;
+  split: string[];
+  ts: number;
+  /** Unequal split: `weights[memberId]` is a number of parts, a percent, or an amount in the expense's currency. */
+  splitMode?: SplitMode;
+  weights?: Record<string, number>;
+  method?: PayMethod;
+  place?: string;
+}
+
+/** A transfer someone made to settle up: it counts toward both people's balance. */
+export interface Payment {
+  id: string;
+  from: string;
+  to: string;
+  amount: number;
+  ts: number;
+}
+
+type TripStatus = "active" | "closed";
+
+/** What you can set about a trip when creating or editing it. */
+export type TripDetails = Pick<Trip, "name" | "startDate" | "endDate" | "currency" | "rate">;
+
+export interface Trip {
+  id: string;
+  name: string;
+  status: TripStatus;
+  members: Member[];
+  fund: FundEntry[];
+  expenses: Expense[];
+  payments: Payment[];
+  createdAt: number;
+  /** yyyy-mm-dd */
+  startDate?: string;
+  endDate?: string;
+  /** Default currency (and its rate to THB) for new expenses when nothing was used yet. */
+  currency?: string;
+  rate?: number;
+}
