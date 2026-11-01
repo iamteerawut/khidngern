@@ -19,6 +19,7 @@ export interface ExpenseFields {
   date: string;
   method?: PayMethod;
   place: string;
+  paidAt?: number;
 }
 
 /**
@@ -37,6 +38,7 @@ export function buildExpense(f: ExpenseFields, editing: Expense | null, newId: (
     split: f.sharers,
     method: f.method,
     place: f.place.trim() || undefined,
+    paidAt: f.paidAt,
     ...(f.choice !== "equal" && { splitMode: f.choice, weights: weightNumbers(f.weights, f.sharers) }),
     ts: editing && f.date === toDateInput(editing.ts) ? editing.ts : fromDateInput(f.date),
   };

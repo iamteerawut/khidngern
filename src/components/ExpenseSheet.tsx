@@ -57,6 +57,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, toast, 
   const [savedCount, setSavedCount] = useState(0);
   const [method, setMethod] = useState<PayMethod | undefined>(editing?.method);
   const [place, setPlace] = useState(editing?.place ?? "");
+  const [paid, setPaid] = useState(!!editing?.paidAt);
   const [picking, setPicking] = useState<"currency" | "date" | null>(null);
 
   if (picking === "date") return <DatePickerSheet value={date} onPick={(d) => { setDate(d); setPicking(null); }} onClose={() => setPicking(null)} />;
@@ -91,7 +92,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, toast, 
   const save = () => {
     if (!canSave) return;
     const keepOpen = another && !editing;
-    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice, weights, date, method, place };
+    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice, weights, date, method, place, paidAt: paid ? (editing?.paidAt ?? Date.now()) : undefined };
     onSave(buildExpense(fields, editing, () => crypto.randomUUID()), { another: keepOpen });
     if (keepOpen) {
       // Ready for the next one: amount, note and place start over, everything else carries on.
@@ -187,6 +188,13 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, toast, 
           {choice === "equal" && split.length > 0 && thb > 0 && <div className="mb-1 mt-2.5 text-center text-sm text-ink-soft">{t.perHead(baht(thb / split.length), split.length)}</div>}
 
           <ExpenseExtras method={method} onMethod={setMethod} place={place} onPlace={setPlace} />
+
+          {editing && (
+            <div className="mb-3 rounded-2xl bg-mist px-3.5 py-2">
+              <Switch checked={paid} onChange={setPaid}>{t.expensePaid}</Switch>
+              <p className="-mt-1 px-1 text-xs text-ink-soft">{t.expensePaidHint}</p>
+            </div>
+          )}
 
           {!editing && <Switch checked={another} onChange={(v) => { setAnother(v); addAnotherPref.set(v); }}>{t.addAnother}</Switch>}
           {editing && (

@@ -38,6 +38,8 @@ export interface Expense {
   weights?: Record<string, number>;
   method?: PayMethod;
   place?: string;
+  /** When the bill was confirmed paid; absent means payment is still pending. */
+  paidAt?: number;
 }
 
 /** A transfer someone made to settle up: it counts toward both people's balance. */

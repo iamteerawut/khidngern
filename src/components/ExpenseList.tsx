@@ -24,7 +24,7 @@ export function ExpenseList({ trip, expenses, onEdit, highlightId }: { trip: Tri
                 key={e.id}
                 lead={<CategoryIcon category={getCategory(e.category)} tile />}
                 title={expenseName(e, t)}
-                sub={[t.paidBy(payerName(e)), e.splitMode ? t.splitCustom : t.splitAmong(e.split.length)].filter(Boolean).join(" · ")}
+                sub={[t.paidBy(payerName(e)), e.splitMode ? t.splitCustom : t.splitAmong(e.split.length), e.paidAt ? t.paid : undefined].filter(Boolean).join(" · ")}
                 amount={baht(e.thb)}
                 amountSub={e.currency !== "THB" ? `${fmt(e.amount)} ${e.currency}` : undefined}
                 flash={e.id === highlightId}
