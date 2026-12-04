@@ -23,7 +23,7 @@ cf d1 migrations apply <DATABASE_ID> --dir migrations
 
 `cf deploy` can create the `khidngern` D1 database when the binding has a name and no id. Apply the migration after the first deploy (or after `cf d1 create --name khidngern`).
 
-Live origin: `https://khidngern.aes2026.workers.dev`. D1 database id `87e3267c-efb4-422e-9c96-e234ef74d747`. Set `NEXT_PUBLIC_SYNC_URL` to that origin (no trailing slash) when building the app. Leave it empty only when the app and the Worker share a host.
+Live origin: `https://khidngern.justforfluke.workers.dev`. D1 database id `87e3267c-efb4-422e-9c96-e234ef74d747`. Set `NEXT_PUBLIC_SYNC_URL` to that origin (no trailing slash) when building the app. Leave it empty only when the app and the Worker share a host.
 
 Do not run `cf init`, `cf dev`, `cf build`, or `cf deploy` from the Next.js root. Use `npm run worker:deploy` or run those commands inside `worker/`.
 
