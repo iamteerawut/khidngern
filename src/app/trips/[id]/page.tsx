@@ -1,16 +1,18 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faChartPie, faEllipsis, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faChartPie, faCircleInfo, faEllipsis, faPlus } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { ClaimOwnerSheet } from "@/components/ClaimOwnerSheet";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { ExpenseSheet } from "@/components/ExpenseSheet";
 import { FundStrip } from "@/components/FundStrip";
 import { HistorySheet } from "@/components/HistorySheet";
 import { MembersSheet } from "@/components/MembersSheet";
 import { MyBalance } from "@/components/MyBalance";
+import { OwnerCodeSheet } from "@/components/OwnerCodeSheet";
 import { PageHeader } from "@/components/PageHeader";
 import { PayQrSheet } from "@/components/PayQrSheet";
 import { PeopleStrip } from "@/components/PeopleStrip";
@@ -21,10 +23,11 @@ import { TripHero } from "@/components/TripHero";
 import { TripMenu } from "@/components/TripMenu";
 import { TripUnavailable } from "@/components/TripUnavailable";
 import { WhoAmI } from "@/components/WhoAmI";
+import { isOwner } from "@/lib/access";
 import { calcTrip, type Transfer } from "@/lib/calc";
 import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
-import { serializeTrip, tripBackupFileName } from "@/lib/trip-json";
+import { serializeGuestTrip, serializeTrip, tripBackupFileName, tripGuestFileName } from "@/lib/trip-json";
 import { useMe } from "@/lib/me";
 import { useOfflineTripPages } from "@/lib/offline";
 import { withExpense, withoutExpense, withTripDetails } from "@/lib/trip-ops";
@@ -33,7 +36,7 @@ import type { Expense, Trip } from "@/lib/types";
 import { bottomBar, button, cx, iconButton, pageShell } from "@/lib/ui";
 
 type Modal =
-  | { kind: "members" | "topup" | "history" | "menu" | "details" | "confirmDelete" }
+  | { kind: "members" | "topup" | "history" | "menu" | "details" | "confirmDelete" | "claim" | "ownerCode" }
   | { kind: "expense"; editing: Expense | null }
   | null;
 
@@ -45,7 +48,7 @@ export default function TripPage() {
 }
 
 function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi }) {
-  const { update, remove, toast } = api;
+  const { update, claim, remove, toast } = api;
   const { t } = useI18n();
   const router = useRouter();
   const me = useMe(id, trip.members);
@@ -55,9 +58,11 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
 
   const c = calcTrip(trip);
   const closed = trip.status === "closed";
+  const owned = isOwner(trip);
   const close = () => setModal(null);
 
   const openAdd = () => {
+    if (!owned) return toast(t.guestReadOnly);
     if (closed) return toast(t.tripClosed);
     if (trip.members.length === 0) {
       toast(t.addPeopleFirst);
@@ -65,7 +70,24 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
     }
     setModal({ kind: "expense", editing: null });
   };
-  const edit = (e: Expense) => (closed ? toast(t.tripClosed) : setModal({ kind: "expense", editing: e }));
+  const edit = (e: Expense) => {
+    if (!owned) return toast(t.guestReadOnly);
+    if (closed) return toast(t.tripClosed);
+    setModal({ kind: "expense", editing: e });
+  };
+
+  const copyOwnerCode = async () => {
+    const secret = trip.ownerSecret;
+    if (!secret) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(secret);
+      toast(t.ownerCodeCopied);
+      close();
+    } catch {
+      setModal({ kind: "ownerCode" });
+    }
+  };
 
   const saveExpense = (e: Expense, { another }: { another: boolean }) => {
     update((tr) => withExpense(tr, e));
@@ -90,27 +112,33 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       />
 
       <TripHero trip={trip} totals={c} />
+      {!owned && (
+        <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-[#7a4d06]">
+          <FontAwesomeIcon icon={faCircleInfo} />{t.guestNote}
+        </p>
+      )}
       {me.needsPrompt && <WhoAmI members={trip.members} onPick={me.setMe} onSkip={me.skip} />}
-      {me.meId && <MyBalance trip={trip} meId={me.meId} onPay={setPaying} />}
-      <FundStrip fundLeft={c.fundLeft} canTopUp={!closed} onTopUp={() => setModal({ kind: "topup" })} />
-      <PeopleStrip members={trip.members} meId={me.meId} onOpen={() => setModal({ kind: "members" })} />
-      <RecentExpenses trip={trip} fresh={fresh} onEdit={edit} onSeeAll={() => setModal({ kind: "history" })} onAddPeople={() => setModal({ kind: "members" })} />
+      {me.meId && <MyBalance trip={trip} meId={me.meId} canEdit={owned} onPay={setPaying} />}
+      <FundStrip fundLeft={c.fundLeft} canTopUp={owned && !closed} onTopUp={() => setModal({ kind: "topup" })} />
+      <PeopleStrip members={trip.members} meId={me.meId} canEdit={owned} onOpen={() => setModal({ kind: "members" })} />
+      <RecentExpenses trip={trip} fresh={fresh} onEdit={edit} onSeeAll={() => setModal({ kind: "history" })} onAddPeople={() => setModal({ kind: "members" })} canEdit={owned} />
 
       <div className={bottomBar}>
         <Link href={`/trips/${id}/summary`} className={button("white")}><FontAwesomeIcon icon={faChartPie} /> {t.summary}</Link>
-        {!closed && <button className={button("primary", { grow: true })} onClick={openAdd}><FontAwesomeIcon icon={faPlus} /> {t.addExpense}</button>}
+        {owned && !closed && <button className={button("primary", { grow: true })} onClick={openAdd}><FontAwesomeIcon icon={faPlus} /> {t.addExpense}</button>}
       </div>
 
-      {paying && <PayQrSheet trip={trip} transfer={paying} update={update} toast={toast} onClose={() => setPaying(null)} />}
-      {modal?.kind === "members" && <MembersSheet trip={trip} update={update} toast={toast} onClose={close} meId={me.meId} onSetMe={me.setMe} />}
+      {paying && <PayQrSheet trip={trip} transfer={paying} update={update} toast={toast} canEdit={owned} onClose={() => setPaying(null)} />}
+      {modal?.kind === "members" && <MembersSheet trip={trip} update={update} toast={toast} onClose={close} meId={me.meId} onSetMe={me.setMe} readOnly={!owned} />}
       {modal?.kind === "topup" && <TopupSheet trip={trip} update={update} toast={toast} onClose={close} />}
       {modal?.kind === "history" && <HistorySheet trip={trip} onClose={close} onEdit={edit} />}
-      {modal?.kind === "expense" && (
+      {modal?.kind === "expense" && owned && (
         <ExpenseSheet trip={trip} editing={modal.editing} meId={me.meId} onClose={close} onSave={saveExpense} onDelete={deleteExpense} />
       )}
       {modal?.kind === "menu" && (
         <TripMenu
           tripId={id}
+          owned={owned}
           onClose={close}
           onDetails={() => setModal({ kind: "details" })}
           onExport={() => {
@@ -118,8 +146,28 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
             toast(t.backupSaved);
             close();
           }}
+          onExportGuest={async () => {
+            downloadText(tripGuestFileName(trip.name), await serializeGuestTrip(trip), "application/json");
+            toast(t.guestSaved);
+            close();
+          }}
+          onCopySecret={() => void copyOwnerCode()}
+          onClaim={() => setModal({ kind: "claim" })}
           onDelete={() => setModal({ kind: "confirmDelete" })}
         />
+      )}
+      {modal?.kind === "claim" && (
+        <ClaimOwnerSheet
+          onClaim={async (secret) => {
+            const ok = await claim(secret);
+            if (ok) toast(t.ownerClaimed);
+            return ok;
+          }}
+          onClose={close}
+        />
+      )}
+      {modal?.kind === "ownerCode" && trip.ownerSecret && (
+        <OwnerCodeSheet secret={trip.ownerSecret} onClose={close} />
       )}
       {modal?.kind === "details" && (
         <TripDetailsSheet

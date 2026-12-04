@@ -10,7 +10,8 @@ Log shared expenses on a trip and see who owes whom. Thai and English UI. It run
 - **Offline and installable (PWA):** works with no signal, including creating a new trip
 - "Who am I": pick yourself once per trip to see what *you* owe and pay in one tap
 - Faster entry: remembers the last payer and split, reuses recent notes, can stay open to add several in a row
-- A printable **report** (save as PDF from the print dialog), a CSV export, and a **JSON trip backup** you can import back; the settle-up receipt as a picture to copy or save
+- A printable **report** (save as PDF from the print dialog), a CSV export, and a **JSON trip backup** you can import back; a **view-only file** for guests (no owner code, no PromptPay IDs); the settle-up receipt as a picture to copy or save
+- **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome.
 
@@ -34,6 +35,7 @@ src/lib/calc.ts        totals, per-person balances, settle-up (split.ts: who owe
 src/lib/rates.ts       trip exchange-rate table, market fetch (Frankfurter), migrate + recalculate
 src/lib/trip-ops.ts    every change to a trip as a pure function (add an expense, a person, a payment…)
 src/lib/expense-form.ts  turns the add-expense form into the stored expense
+src/lib/access.ts      owner secret, guest view (no PromptPay), claim, migrate
 src/lib/trips-context  the trips on this device in React state; use-trip.ts is one trip by id
 src/lib/storage/       localStorage: the trips (trips.ts), the store helper (persistent.ts)
 src/lib/promptpay.ts   PromptPay QR payload and ID validation

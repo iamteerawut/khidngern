@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faArrowUpFromBracket, faLock, faLockOpen } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faArrowUpFromBracket, faCircleInfo, faLock, faLockOpen } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -14,6 +14,7 @@ import { PersonSheet } from "@/components/PersonSheet";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Slip } from "@/components/Slip";
 import { TripUnavailable } from "@/components/TripUnavailable";
+import { isOwner } from "@/lib/access";
 import { calcTrip, settle, type Transfer } from "@/lib/calc";
 import { slipFileName } from "@/lib/filename";
 import { useI18n } from "@/lib/i18n";
@@ -43,6 +44,7 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
 
   const c = calcTrip(trip);
   const closed = trip.status === "closed";
+  const owned = isOwner(trip);
 
   return (
     <main className={pageShell}>
@@ -53,11 +55,17 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
         right={<button className={iconButton} onClick={() => setSharing(true)} aria-label={t.share}><FontAwesomeIcon icon={faArrowUpFromBracket} /></button>}
       />
 
+      {!owned && (
+        <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-[#7a4d06]">
+          <FontAwesomeIcon icon={faCircleInfo} />{t.guestNote}
+        </p>
+      )}
       <Slip
         trip={trip}
         meId={me.meId}
         total={c.total}
         transfers={settle(trip.members, c.net)}
+        canEdit={owned}
         onPay={setPaying}
         onUndo={(paymentId) => update((tr) => withoutPayment(tr, paymentId))}
       />
@@ -68,13 +76,15 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
         <PersonCard key={m.id} member={m} isMe={m.id === me.meId} net={c.net[m.id]} paid={c.paid[m.id]} share={c.share[m.id]} onOpen={() => setPerson(m)} />
       ))}
 
-      <div className={bottomBar}>
-        {closed ? (
-          <button className={button("white", { block: true })} onClick={() => update((tr) => ({ ...tr, status: "active" }))}><FontAwesomeIcon icon={faLockOpen} /> {t.reopenTrip}</button>
-        ) : (
-          <button className={button("dark", { grow: true })} onClick={() => setConfirmingClose(true)}><FontAwesomeIcon icon={faLock} /> {t.closeTrip}</button>
-        )}
-      </div>
+      {owned && (
+        <div className={bottomBar}>
+          {closed ? (
+            <button className={button("white", { block: true })} onClick={() => update((tr) => ({ ...tr, status: "active" }))}><FontAwesomeIcon icon={faLockOpen} /> {t.reopenTrip}</button>
+          ) : (
+            <button className={button("dark", { grow: true })} onClick={() => setConfirmingClose(true)}><FontAwesomeIcon icon={faLock} /> {t.closeTrip}</button>
+          )}
+        </div>
+      )}
 
       {sharing && (
         <ShareSheet
@@ -84,7 +94,7 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
           onClose={() => setSharing(false)}
         />
       )}
-      {paying && <PayQrSheet trip={trip} transfer={paying} update={update} toast={toast} onClose={() => setPaying(null)} />}
+      {paying && <PayQrSheet trip={trip} transfer={paying} update={update} toast={toast} canEdit={owned} onClose={() => setPaying(null)} />}
       {confirmingClose && (
         <ConfirmSheet
           title={t.closeTrip}

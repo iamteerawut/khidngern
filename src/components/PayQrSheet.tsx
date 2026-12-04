@@ -17,11 +17,12 @@ interface Props {
   transfer: Transfer;
   update: (fn: (t: Trip) => Trip) => void;
   toast: (msg: string, action?: ToastAction) => void;
+  canEdit: boolean;
   onClose: () => void;
 }
 
 /** A PromptPay QR for one transfer: amount and receiver are already filled in when scanned. */
-export function PayQrSheet({ trip, transfer, update, toast, onClose }: Props) {
+export function PayQrSheet({ trip, transfer, update, toast, canEdit, onClose }: Props) {
   const { t } = useI18n();
   const to = trip.members.find((m) => m.id === transfer.to);
   const from = trip.members.find((m) => m.id === transfer.from);
@@ -46,10 +47,12 @@ export function PayQrSheet({ trip, transfer, update, toast, onClose }: Props) {
       title={t.payTo(to.name)}
       onClose={onClose}
       footer={
-        <>
-          <button className={button("primary", { block: true })} onClick={markPaid}>{t.markPaid}</button>
-          <p className="mt-2 text-center text-meta text-ink-soft">{t.cashHint}</p>
-        </>
+        canEdit ? (
+          <>
+            <button className={button("primary", { block: true })} onClick={markPaid}>{t.markPaid}</button>
+            <p className="mt-2 text-center text-meta text-ink-soft">{t.cashHint}</p>
+          </>
+        ) : undefined
       }
     >
       <div className="mb-3 text-center">
@@ -66,12 +69,16 @@ export function PayQrSheet({ trip, transfer, update, toast, onClose }: Props) {
       ) : (
         <div className="rounded-2xl border-[1.5px] border-dashed border-line bg-white p-4">
           <p className="text-ink-soft">{t.noPromptPay(to.name)}</p>
-          <label className={fieldLabel} htmlFor="pp-id">{t.promptPay}</label>
-          <div className="flex items-stretch gap-2">
-            <input id="pp-id" className={textInput} inputMode="numeric" placeholder={formatPromptPayId("0812345678")} value={draft}
-              onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveId()} />
-            <button className={button("white", { compact: true })} onClick={saveId}>{t.savePromptPay}</button>
-          </div>
+          {canEdit && (
+            <>
+              <label className={fieldLabel} htmlFor="pp-id">{t.promptPay}</label>
+              <div className="flex items-stretch gap-2">
+                <input id="pp-id" className={textInput} inputMode="numeric" placeholder={formatPromptPayId("0812345678")} value={draft}
+                  onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveId()} />
+                <button className={button("white", { compact: true })} onClick={saveId}>{t.savePromptPay}</button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </Sheet>

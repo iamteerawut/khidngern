@@ -16,6 +16,7 @@ import { calcTrip } from "@/lib/calc";
 import { tripColor } from "@/lib/constants";
 import { localeTag } from "@/lib/dates";
 import { baht, readableBg } from "@/lib/format";
+import { isOwner } from "@/lib/access";
 import { useI18n } from "@/lib/i18n";
 import { formatRange } from "@/lib/trip-dates";
 import { useOfflineStarterPages } from "@/lib/offline";
@@ -64,7 +65,7 @@ export default function HomePage() {
               <span className="flex min-w-0 flex-1 flex-col">
                 <b className={`${ellipsis} text-base font-semibold`}>{tr.name}</b>
                 {tr.startDate && <small className="text-meta text-ink-soft">{formatRange(tr.startDate, tr.endDate, localeTag(locale))}</small>}
-                <small className="text-meta text-ink-soft">{t.memberCount(tr.members.length)}</small>
+                <small className="text-meta text-ink-soft">{t.memberCount(tr.members.length)}{!isOwner(tr) && ` · ${t.viewOnly}`}</small>
               </span>
               <span className="font-bold">{baht(calcTrip(tr).total)}</span>
             </Link>
@@ -84,7 +85,16 @@ export default function HomePage() {
       </div>
 
       {creating && (
-        <TripDetailsSheet title={t.newTrip} submitLabel={t.createTrip} initial={{ name: "" }} onClose={() => setCreating(false)} onSubmit={(d) => router.push(`/trips/${createTrip(d).id}`)} />
+        <TripDetailsSheet
+          title={t.newTrip}
+          submitLabel={t.createTrip}
+          initial={{ name: "" }}
+          onClose={() => setCreating(false)}
+          onSubmit={async (d) => {
+            const trip = await createTrip(d);
+            router.push(`/trips/${trip.id}`);
+          }}
+        />
       )}
       {pendingImport && (
         <ConfirmSheet

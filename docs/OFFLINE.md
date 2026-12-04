@@ -7,7 +7,7 @@ The app has no server. Everything is stored on the device, so it works with no s
 - **Trips** are one `localStorage` entry (`khidngern.trips`), read and written through `src/lib/storage/trips.ts`. Every change is applied to what is stored at that moment, so two open tabs don't overwrite each other, and the screen follows the store.
 - **Small settings** (language, "who am I" per trip, "add another" switch) are separate entries.
 
-A trip is text only (tens of KB), so the roughly 5 MB a browser allows per site holds many trips. If the browser's data is cleared, or Safari clears it after about a week without a visit, the trips are gone. Installing to the Home Screen helps, but doesn't guarantee. Download a **JSON trip backup** from trip options (or the report) and import it on the home screen to restore the same trip, including people, expenses, rates, payments, and PromptPay IDs. The CSV export and printable report are for reading only.
+A trip is text only (tens of KB), so the roughly 5 MB a browser allows per site holds many trips. If the browser's data is cleared, or Safari clears it after about a week without a visit, the trips are gone. Installing to the Home Screen helps, but doesn't guarantee. Download a **JSON trip backup** from trip options (or the report) and import it on the home screen to restore the same trip, including people, expenses, rates, payments, PromptPay IDs, and the owner code. A **view-only file** is the same trip without the owner code and without PromptPay IDs: import it to look, not edit, until you enter the owner code. The CSV export and printable report are for reading only. Trips created on this phone become owned by this device; older trips without a code get one on first load.
 
 ## Installable app (PWA)
 

@@ -6,8 +6,13 @@ export { withRates } from "./rates.ts";
 
 export const newestFirst = (trips: Trip[]) => [...trips].sort((a, b) => b.createdAt - a.createdAt);
 
-/** A trip with nobody and nothing in it yet. */
-export function newTrip(details: TripDetails, id: string, createdAt: number): Trip {
+/** A trip with nobody and nothing in it yet. Pass `access` when this device is the owner. */
+export function newTrip(
+  details: TripDetails,
+  id: string,
+  createdAt: number,
+  access?: { ownerSecret: string; ownerSecretHash: string },
+): Trip {
   const rates = normalizeRates(details.rates ?? seedRates());
   return {
     id,
@@ -23,6 +28,7 @@ export function newTrip(details: TripDetails, id: string, createdAt: number): Tr
     currency: details.currency,
     rates,
     ratesFetchedAt: details.ratesFetchedAt,
+    ...access,
   };
 }
 

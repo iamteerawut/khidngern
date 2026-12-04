@@ -78,4 +78,11 @@ export interface Trip {
   ratesFetchedAt?: number;
   /** @deprecated Legacy single default rate; migrated into `rates`. */
   rate?: number;
+  /**
+   * Full-edit key for this trip. Present only on the owner device (and in an owner backup).
+   * Never include this in a guest/share payload.
+   */
+  ownerSecret?: string;
+  /** SHA-256 hex of `ownerSecret`. Safe to include in a guest payload so the owner can claim it. */
+  ownerSecretHash?: string;
 }

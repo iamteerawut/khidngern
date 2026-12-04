@@ -15,6 +15,7 @@ interface Props {
   meId: string | null;
   total: number;
   transfers: Transfer[];
+  canEdit: boolean;
   onPay: (transfer: Transfer) => void;
   onUndo: (paymentId: string) => void;
 }
@@ -22,7 +23,7 @@ interface Props {
 const dashed = "border-dashed border-[#b8c2bd]";
 
 /** The settle-up receipt: who pays whom, what has been paid already, and the trip total. */
-export function Slip({ trip, meId, total, transfers, onPay, onUndo }: Props) {
+export function Slip({ trip, meId, total, transfers, canEdit, onPay, onUndo }: Props) {
   const { t, locale } = useI18n();
   const name = (id: string) => displayName(trip.members.find((m) => m.id === id), meId, t);
 
@@ -46,9 +47,11 @@ export function Slip({ trip, meId, total, transfers, onPay, onUndo }: Props) {
             <span className="flex min-w-[11rem] flex-auto items-center gap-2">
               <span className="mb-3.5 min-w-3 flex-1 self-end border-b-2 border-dotted border-[#aeb9b4]" aria-hidden />
               <span className="font-semibold">{baht(x.amount)}</span>
-              <button className="grid size-11 shrink-0 place-items-center rounded-full bg-jade text-white" onClick={() => onPay(x)} aria-label={t.payAria(name(x.to), baht(x.amount))}>
-                <FontAwesomeIcon icon={faQrcode} />
-              </button>
+              {canEdit && (
+                <button className="grid size-11 shrink-0 place-items-center rounded-full bg-jade text-white" onClick={() => onPay(x)} aria-label={t.payAria(name(x.to), baht(x.amount))}>
+                  <FontAwesomeIcon icon={faQrcode} />
+                </button>
+              )}
             </span>
           </div>
         ))}
@@ -60,9 +63,11 @@ export function Slip({ trip, meId, total, transfers, onPay, onUndo }: Props) {
                 <FontAwesomeIcon icon={faCircleCheck} className="text-jade" />
                 <span className="min-w-0 flex-1 truncate font-sans">{name(p.from)} → {name(p.to)}</span>
                 <span>{baht(p.amount)}</span>
-                <button className="-my-1 grid size-11 shrink-0 place-items-center rounded-full" onClick={() => onUndo(p.id)} aria-label={`${t.undoPayment}: ${name(p.from)} → ${name(p.to)}`}>
-                  <FontAwesomeIcon icon={faRotateLeft} />
-                </button>
+                {canEdit && (
+                  <button className="-my-1 grid size-11 shrink-0 place-items-center rounded-full" onClick={() => onUndo(p.id)} aria-label={`${t.undoPayment}: ${name(p.from)} → ${name(p.to)}`}>
+                    <FontAwesomeIcon icon={faRotateLeft} />
+                  </button>
+                )}
               </div>
             ))}
           </div>

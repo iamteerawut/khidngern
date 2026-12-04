@@ -9,9 +9,11 @@ import { localeTag, toDateInput } from "@/lib/dates";
 import { downloadText } from "@/lib/download";
 import { expensesCsv } from "@/lib/export";
 import { tripFileName } from "@/lib/filename";
-import { serializeTrip, tripBackupFileName } from "@/lib/trip-json";
+import { isOwner } from "@/lib/access";
+import { serializeGuestTrip, serializeTrip, tripBackupFileName, tripGuestFileName } from "@/lib/trip-json";
 import { baht, pctLabel } from "@/lib/format";
 import { expenseName, useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
 import { formatRange } from "@/lib/trip-dates";
 import type { Trip } from "@/lib/types";
 import { button, iconButton } from "@/lib/ui";
@@ -23,6 +25,8 @@ const num = "text-right tabular-nums whitespace-nowrap";
 /** A plain, printable summary of the whole trip. Use the browser's print dialog to save it as a PDF. */
 export function ReportView({ trip }: { trip: Trip }) {
   const { t, locale } = useI18n();
+  const toast = useToast();
+  const owned = isOwner(trip);
   const tag = localeTag(locale);
   const c = calcTrip(trip);
   const name = (id: string) => (id === "fund" ? t.fund : (trip.members.find((m) => m.id === id)?.name ?? "?"));
@@ -40,8 +44,19 @@ export function ReportView({ trip }: { trip: Trip }) {
         <button type="button" className={button("white", { compact: true })} onClick={() => downloadText(tripFileName("expenses", trip.name, "csv"), expensesCsv(trip, t), "text/csv;charset=utf-8")}>
           <FontAwesomeIcon icon={faDownload} /> {t.downloadCsv}
         </button>
-        <button type="button" className={button("white", { compact: true })} onClick={() => downloadText(tripBackupFileName(trip.name), serializeTrip(trip), "application/json")}>
-          <FontAwesomeIcon icon={faFileArrowDown} /> {t.downloadBackup}
+        {owned && (
+          <button type="button" className={button("white", { compact: true })} onClick={() => {
+            downloadText(tripBackupFileName(trip.name), serializeTrip(trip), "application/json");
+            toast(t.backupSaved);
+          }}>
+            <FontAwesomeIcon icon={faFileArrowDown} /> {t.downloadBackup}
+          </button>
+        )}
+        <button type="button" className={button("white", { compact: true })} onClick={async () => {
+          downloadText(tripGuestFileName(trip.name), await serializeGuestTrip(trip), "application/json");
+          toast(t.guestSaved);
+        }}>
+          <FontAwesomeIcon icon={faFileArrowDown} /> {t.downloadGuest}
         </button>
       </div>
 

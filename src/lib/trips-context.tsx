@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { claimOwner, hashOwnerSecret, isOwner, keepLocalOwnerSecret, migrateTripAccess, newOwnerAccess } from "./access";
 import { announceOwnTrip } from "./offline";
 import { migrateTripRates } from "./rates";
 import { tripsStore, withoutTrip, withTrip } from "./storage/trips";
@@ -11,10 +12,12 @@ interface TripsApi {
   trips: Trip[];
   /** False until the trips have been read from this device. */
   ready: boolean;
-  createTrip: (details: TripDetails) => Trip;
+  createTrip: (details: TripDetails) => Promise<Trip>;
   /** Adds the trip, or replaces the one with the same id (restore from backup). */
   importTrip: (trip: Trip) => "created" | "replaced";
   updateTrip: (id: string, fn: (t: Trip) => Trip) => void;
+  /** Unlock a guest copy with the owner secret. */
+  claimTrip: (id: string, secret: string) => Promise<boolean>;
   deleteTrip: (id: string) => void;
 }
 
@@ -22,10 +25,25 @@ const Ctx = createContext<TripsApi | null>(null);
 
 function readTrips(): Trip[] {
   const raw = tripsStore.get();
-  const migrated = raw.map(migrateTripRates);
+  const migrated = raw.map((t) => migrateTripAccess(migrateTripRates(t), () => crypto.randomUUID()));
   const changed = migrated.some((t, i) => t !== raw[i]);
   if (changed) tripsStore.set(migrated);
   return newestFirst(migrated);
+}
+
+async function fillOwnerHashes() {
+  const current = tripsStore.get();
+  let changed = false;
+  const next: Trip[] = [];
+  for (const t of current) {
+    if (t.ownerSecret && !t.ownerSecretHash) {
+      next.push({ ...t, ownerSecretHash: await hashOwnerSecret(t.ownerSecret) });
+      changed = true;
+    } else {
+      next.push(t);
+    }
+  }
+  if (changed) tripsStore.set(next);
 }
 
 /**
@@ -42,12 +60,13 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     queueMicrotask(() => {
       load();
       setReady(true);
+      void fillOwnerHashes();
     });
     return tripsStore.subscribe(load);
   }, []);
 
-  const createTrip = useCallback((details: TripDetails) => {
-    const trip = newTrip(details, crypto.randomUUID(), Date.now());
+  const createTrip = useCallback(async (details: TripDetails) => {
+    const trip = newTrip(details, crypto.randomUUID(), Date.now(), await newOwnerAccess());
     announceOwnTrip(trip.id);
     tripsStore.set(withTrip(tripsStore.get(), trip));
     return trip;
@@ -56,22 +75,34 @@ export function TripsProvider({ children }: { children: ReactNode }) {
   const importTrip = useCallback((trip: Trip) => {
     const current = tripsStore.get();
     const existed = current.some((x) => x.id === trip.id);
-    announceOwnTrip(trip.id);
-    tripsStore.set(withTrip(current, trip));
+    const incoming = keepLocalOwnerSecret(current.find((x) => x.id === trip.id), trip);
+    announceOwnTrip(incoming.id);
+    tripsStore.set(withTrip(current, incoming));
     return existed ? "replaced" : "created";
   }, []);
 
   const updateTrip = useCallback((id: string, fn: (t: Trip) => Trip) => {
     const current = tripsStore.get();
     const prev = current.find((x) => x.id === id);
-    if (prev) tripsStore.set(withTrip(current, fn(prev)));
+    if (!prev || !isOwner(prev)) return;
+    tripsStore.set(withTrip(current, fn(prev)));
+  }, []);
+
+  const claimTrip = useCallback(async (id: string, secret: string) => {
+    const current = tripsStore.get();
+    const prev = current.find((x) => x.id === id);
+    if (!prev) return false;
+    const next = await claimOwner(prev, secret.trim());
+    if (!next) return false;
+    tripsStore.set(withTrip(current, next));
+    return true;
   }, []);
 
   const deleteTrip = useCallback((id: string) => {
     tripsStore.set(withoutTrip(tripsStore.get(), id));
   }, []);
 
-  return <Ctx.Provider value={{ trips, ready, createTrip, importTrip, updateTrip, deleteTrip }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ trips, ready, createTrip, importTrip, updateTrip, claimTrip, deleteTrip }}>{children}</Ctx.Provider>;
 }
 
 export function useTrips() {

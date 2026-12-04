@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseTripJson, serializeTrip, tripBackupFileName } from "./trip-json.ts";
+import { guestView } from "./access.ts";
+import { parseTripJson, serializeGuestTrip, serializeTrip, tripBackupFileName, tripGuestFileName } from "./trip-json.ts";
 import { newTrip, withExpense, withMember, withPromptPayId } from "./trip-ops.ts";
 import type { Expense, Trip } from "./types.ts";
 
@@ -23,6 +24,7 @@ function sample(): Trip {
     { name: "Qingdao 2026", startDate: "2026-11-12", endDate: "2026-11-18", currency: "CNY", rates: { THB: 1, CNY: 5.02 }, ratesFetchedAt: 1_700_000_111_000 },
     "trip-1",
     1_700_000_000_000,
+    { ownerSecret: "secret-aaa", ownerSecretHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
   );
   const withPeople = withMember(withMember(t, "a", "Bow"), "b", "Ink");
   return withExpense(withPromptPayId(withPeople, "a", "0812345678"), expense());
@@ -98,4 +100,36 @@ test("garbage, a spreadsheet, and a raw trip without the envelope are rejected",
 test("a newer envelope version is rejected so we do not silently drop fields", () => {
   const newer = { format: "khidngern.trip", version: 2, exportedAt: 1, trip: sample() };
   assert.deepEqual(parseTripJson(JSON.stringify(newer)), { ok: false, error: "unsupportedVersion" });
+});
+
+test("the view-only file name is distinct from the owner backup", () => {
+  assert.equal(tripGuestFileName("ชิงเต๋า Trip 2026"), "khidngern-view-ชิงเต๋า-Trip-2026.json");
+});
+
+test("an owner backup keeps the secret and PromptPay; a guest file has neither", async () => {
+  const original = sample();
+  const ownerBody = JSON.parse(serializeTrip(original, 1));
+  assert.equal(ownerBody.trip.ownerSecret, "secret-aaa");
+  assert.equal(ownerBody.trip.members[0].promptPayId, "0812345678");
+  const guestBody = JSON.parse(await serializeGuestTrip(original, 1));
+  assert.equal(guestBody.trip.ownerSecret, undefined);
+  assert.equal(guestBody.trip.ownerSecretHash, original.ownerSecretHash);
+  assert.equal(guestBody.trip.members[0].promptPayId, undefined);
+  assert.ok(!JSON.stringify(guestBody).includes("0812345678"));
+  assert.ok(!JSON.stringify(guestBody).includes("secret-aaa"));
+});
+
+test("importing an owner backup restores edit access; a guest file does not", async () => {
+  const original = sample();
+  const owner = parseTripJson(serializeTrip(original, 1));
+  assert.equal(owner.ok && owner.trip.ownerSecret, "secret-aaa");
+  const guest = parseTripJson(await serializeGuestTrip(original, 1));
+  assert.equal(guest.ok && guest.trip.ownerSecret, undefined);
+  assert.equal(guest.ok && guest.trip.ownerSecretHash, original.ownerSecretHash);
+});
+
+test("guestView is what a share payload looks like", () => {
+  const guest = guestView(sample());
+  assert.equal(guest.ownerSecret, undefined);
+  assert.equal(guest.members[0].promptPayId, undefined);
 });

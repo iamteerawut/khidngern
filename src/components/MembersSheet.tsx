@@ -21,9 +21,10 @@ interface Props {
   /** This device's owner, if chosen. */
   meId?: string | null;
   onSetMe?: (id: string | null) => void;
+  readOnly?: boolean;
 }
 
-export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe }: Props) {
+export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, readOnly }: Props) {
   const { t } = useI18n();
   const [name, setName] = useState("");
 
@@ -61,12 +62,14 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe }: Pr
       title={t.peopleTitle}
       onClose={onClose}
       footer={
-        // Pinned so "add a person" stays reachable however long the list gets.
-        <div className="flex items-stretch gap-2">
-          <input className={textInput} autoFocus={trip.members.length === 0} aria-label={t.newPersonPlaceholder} placeholder={t.newPersonPlaceholder} maxLength={20} value={name}
-            onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
-          <button className={button("primary", { compact: true })} onClick={add}>{t.add}</button>
-        </div>
+        readOnly ? undefined : (
+          // Pinned so "add a person" stays reachable however long the list gets.
+          <div className="flex items-stretch gap-2">
+            <input className={textInput} autoFocus={trip.members.length === 0} aria-label={t.newPersonPlaceholder} placeholder={t.newPersonPlaceholder} maxLength={20} value={name}
+              onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+            <button type="button" className={button("primary", { compact: true })} onClick={add}>{t.add}</button>
+          </div>
+        )
       }
     >
       {trip.members.length === 0 && <div className={emptyMsg}>{t.noPeople}</div>}
@@ -74,7 +77,11 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe }: Pr
         <div className="mb-2 rounded-[14px] border border-line bg-white py-1 pl-3 pr-1" key={m.id}>
           <div className="flex items-center gap-2.5">
             <Avatar member={m} />
-            <input className="min-w-0 flex-1 bg-transparent py-2.5 text-base outline-none" aria-label={m.name} defaultValue={m.name} maxLength={20} onBlur={(e) => rename(m.id, e.target.value)} />
+            {readOnly ? (
+              <span className="min-w-0 flex-1 py-2.5 text-base">{m.name}</span>
+            ) : (
+              <input className="min-w-0 flex-1 bg-transparent py-2.5 text-base outline-none" aria-label={m.name} defaultValue={m.name} maxLength={20} onBlur={(e) => rename(m.id, e.target.value)} />
+            )}
             {onSetMe && (
               <button
                 className={cx("h-11 min-w-11 shrink-0 rounded-full border px-3 text-sm font-semibold", m.id === meId ? "border-jade bg-jade-soft text-jade-deep" : "border-line text-ink-soft")}
@@ -85,23 +92,25 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe }: Pr
                 {t.me}
               </button>
             )}
-            <TrashButton label={`${t.remove} ${m.name}`} onClick={() => remove(m.id)} />
+            {!readOnly && <TrashButton label={`${t.remove} ${m.name}`} onClick={() => remove(m.id)} />}
           </div>
-          <label className="mb-1.5 mr-2 flex items-center gap-2 rounded-xl bg-mist px-3 text-sm text-ink-soft focus-within:ring-2 focus-within:ring-jade/30">
-            <FontAwesomeIcon icon={faQrcode} />
-            <input
-              key={`${m.id}-${m.promptPayId ?? ""}`}
-              className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-ink outline-none placeholder:text-ink-soft"
-              inputMode="numeric"
-              aria-label={`${t.promptPay} ${m.name}`}
-              placeholder={t.promptPayPlaceholder}
-              defaultValue={m.promptPayId ? formatPromptPayId(m.promptPayId) : ""}
-              onBlur={(e) => setPromptPay(m.id, m.promptPayId, e.target)}
-            />
-          </label>
+          {!readOnly && (
+            <label className="mb-1.5 mr-2 flex items-center gap-2 rounded-xl bg-mist px-3 text-sm text-ink-soft focus-within:ring-2 focus-within:ring-jade/30">
+              <FontAwesomeIcon icon={faQrcode} />
+              <input
+                key={`${m.id}-${m.promptPayId ?? ""}`}
+                className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-ink outline-none placeholder:text-ink-soft"
+                inputMode="numeric"
+                aria-label={`${t.promptPay} ${m.name}`}
+                placeholder={t.promptPayPlaceholder}
+                defaultValue={m.promptPayId ? formatPromptPayId(m.promptPayId) : ""}
+                onBlur={(e) => setPromptPay(m.id, m.promptPayId, e.target)}
+              />
+            </label>
+          )}
         </div>
       ))}
-      <p className="mx-0.5 mt-1 text-meta text-ink-soft">{t.promptPayHint}</p>
+      {!readOnly && <p className="mx-0.5 mt-1 text-meta text-ink-soft">{t.promptPayHint}</p>}
     </Sheet>
   );
 }

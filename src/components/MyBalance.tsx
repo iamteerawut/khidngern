@@ -13,7 +13,7 @@ import { button, card, cx, textLink } from "@/lib/ui";
 const MAX_ROWS = 3;
 
 /** What the device owner owes or is owed, with a one-tap Pay for the transfers they need to make. */
-export function MyBalance({ trip, meId, onPay }: { trip: Trip; meId: string; onPay: (t: Transfer) => void }) {
+export function MyBalance({ trip, meId, canEdit, onPay }: { trip: Trip; meId: string; canEdit: boolean; onPay: (t: Transfer) => void }) {
   const { t } = useI18n();
   if (trip.expenses.length === 0 && trip.payments.length === 0) return null;
 
@@ -47,7 +47,7 @@ export function MyBalance({ trip, meId, onPay }: { trip: Trip; meId: string; onP
                 <b className="font-semibold">{name(x.from)}</b> → <b className="font-semibold">{name(x.to)}</b>
               </span>
               <span className="font-semibold">{baht(x.amount)}</span>
-              {x.from === meId && (
+              {canEdit && x.from === meId && (
                 <button className={cx(button("primary", { compact: true }), "!h-11 !gap-1.5 !px-4")} onClick={() => onPay(x)} aria-label={t.payAria(name(x.to), baht(x.amount))}>
                   <FontAwesomeIcon icon={faQrcode} />{t.pay}
                 </button>

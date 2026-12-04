@@ -1,3 +1,4 @@
+import { guestView, hashOwnerSecret } from "./access.ts";
 import { tripFileName } from "./filename.ts";
 import { migrateTripRates } from "./rates.ts";
 import type { CategoryId, Expense, FundEntry, Member, PayMethod, Payment, SplitMode, Trip } from "./types.ts";
@@ -20,6 +21,16 @@ export function serializeTrip(trip: Trip, exportedAt = Date.now()): string {
 }
 
 export const tripBackupFileName = (tripName: string) => tripFileName("khidngern", tripName, "json");
+export const tripGuestFileName = (tripName: string) => tripFileName("khidngern-view", tripName, "json");
+
+/** Guest/share payload: no owner secret, no PromptPay ids. Fills the hash if this device has the secret. */
+export async function serializeGuestTrip(trip: Trip, exportedAt = Date.now()): Promise<string> {
+  let next = trip;
+  if (trip.ownerSecret && !trip.ownerSecretHash) {
+    next = { ...trip, ownerSecretHash: await hashOwnerSecret(trip.ownerSecret) };
+  }
+  return serializeTrip(guestView(next), exportedAt);
+}
 
 const CATEGORIES = new Set<string>(["food", "drink", "travel", "stay", "shop", "fun", "other"]);
 const SPLIT_MODES = new Set<string>(["shares", "percent", "amount"]);
@@ -125,6 +136,8 @@ function parseTrip(v: unknown): Trip | null {
   if (rates) trip.rates = rates;
   if (isFiniteNumber(v.ratesFetchedAt)) trip.ratesFetchedAt = v.ratesFetchedAt;
   if (isFiniteNumber(v.rate)) trip.rate = v.rate;
+  if (isId(v.ownerSecret)) trip.ownerSecret = v.ownerSecret;
+  if (typeof v.ownerSecretHash === "string" && /^[0-9a-f]{64}$/i.test(v.ownerSecretHash)) trip.ownerSecretHash = v.ownerSecretHash.toLowerCase();
   return trip;
 }
 
