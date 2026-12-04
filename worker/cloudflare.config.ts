@@ -7,7 +7,7 @@ export default defineConfig({
     compatibilityDate: "2026-12-04",
     entrypoint,
     env: {
-      DB: bindings.d1({ name: "khidngern" }),
+      DB: bindings.d1({ name: "khidngern", id: "87e3267c-efb4-422e-9c96-e234ef74d747" }),
     },
     observability: {
       enabled: true,
