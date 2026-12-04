@@ -1,16 +1,8 @@
 import { handleTripRequest, type StoredTrip, type TripStore } from "../src/lib/trip-api.ts";
 
-type D1Stmt = {
-  bind: (...values: unknown[]) => D1Stmt;
-  first: <T>() => Promise<T | null>;
-  run: () => Promise<unknown>;
-};
-
-type Env = { DB: { prepare: (sql: string) => D1Stmt } };
-
 const TRIP = /^\/api\/trips\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
-function d1Store(db: Env["DB"]): TripStore {
+function d1Store(db: D1Database): TripStore {
   return {
     async get(id) {
       const row = await db

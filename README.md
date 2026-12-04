@@ -39,6 +39,7 @@ src/lib/expense-form.ts  turns the add-expense form into the stored expense
 src/lib/access.ts      owner secret, guest view (no PromptPay), claim, migrate
 src/lib/trip-api.ts    Worker GET/PUT for a view-only trip (D1 behind worker/index.ts)
 src/lib/remote.ts      app client for that API
+worker/                Cloudflare Worker: cf config, D1 schema, GET/PUT /api/trips/:id
 src/lib/trips-context  the trips on this device in React state; use-trip.ts is one trip by id
 src/lib/storage/       localStorage: the trips (trips.ts), the store helper (persistent.ts)
 src/lib/promptpay.ts   PromptPay QR payload and ID validation
@@ -57,4 +58,4 @@ Unit tests run on Node's built-in TypeScript support, so files under `src/lib` t
 
 ## Deploy
 
-The UI can still be imported in Vercel. Trip share/sync is a Cloudflare Worker + D1; see [Share and sync](docs/SYNC.md). Set `NEXT_PUBLIC_SYNC_URL` to the Worker origin when they are on different hosts.
+The UI can still be imported in Vercel. Trip share/sync is a Cloudflare Worker + D1; see [Share and sync](docs/SYNC.md). Deploy the Worker from `worker/` (`npm run worker:deploy` after `cf auth login`). Set `NEXT_PUBLIC_SYNC_URL` to the Worker origin when they are on different hosts.
