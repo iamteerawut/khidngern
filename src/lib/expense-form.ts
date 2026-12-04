@@ -18,11 +18,11 @@ export interface ExpenseFields {
   /** yyyy-mm-dd */
   date: string;
   method?: PayMethod;
-  place: string;
 }
 
 /**
  * The expense to store. `editing` is the one being changed: it keeps its id, and its time of day if the date is unchanged.
+ * Place used to be a separate field; put where/what in the note instead.
  */
 export function buildExpense(f: ExpenseFields, editing: Expense | null, newId: () => string): Expense {
   return {
@@ -36,7 +36,6 @@ export function buildExpense(f: ExpenseFields, editing: Expense | null, newId: (
     payer: f.payer,
     split: f.sharers,
     method: f.method,
-    place: f.place.trim() || undefined,
     ...(f.choice !== "equal" && { splitMode: f.choice, weights: weightNumbers(f.weights, f.sharers) }),
     ts: editing && f.date === toDateInput(editing.ts) ? editing.ts : fromDateInput(f.date),
   };

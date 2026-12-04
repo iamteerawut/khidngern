@@ -1,17 +1,53 @@
 import { COLORS } from "./constants.ts";
+import { expenseInRates, normalizeRates, seedRates, tripRate, withRates } from "./rates.ts";
 import type { Expense, FundEntry, Payment, Trip, TripDetails } from "./types.ts";
+
+export { withRates } from "./rates.ts";
 
 export const newestFirst = (trips: Trip[]) => [...trips].sort((a, b) => b.createdAt - a.createdAt);
 
 /** A trip with nobody and nothing in it yet. */
 export function newTrip(details: TripDetails, id: string, createdAt: number): Trip {
-  return { ...details, id, status: "active", members: [], fund: [], expenses: [], payments: [], createdAt };
+  const rates = normalizeRates(details.rates ?? seedRates());
+  return {
+    id,
+    name: details.name,
+    status: "active",
+    members: [],
+    fund: [],
+    expenses: [],
+    payments: [],
+    createdAt,
+    startDate: details.startDate,
+    endDate: details.endDate,
+    currency: details.currency,
+    rates,
+    ratesFetchedAt: details.ratesFetchedAt,
+  };
 }
 
-/** Adds the expense, or replaces the one with the same id. */
+/** Name, dates, default currency, and the shared rate table (recalculates expenses when rates change). */
+export function withTripDetails(trip: Trip, details: TripDetails): Trip {
+  const next: Trip = {
+    ...trip,
+    name: details.name,
+    startDate: details.startDate,
+    endDate: details.endDate,
+    currency: details.currency,
+  };
+  if (!details.rates) return next;
+  return withRates(next, details.rates, details.ratesFetchedAt);
+}
+
+/** Adds the expense, or replaces the one with the same id. Always applies the trip's rate for that currency. */
 export function withExpense(trip: Trip, e: Expense): Trip {
-  const exists = trip.expenses.some((x) => x.id === e.id);
-  return { ...trip, expenses: exists ? trip.expenses.map((x) => (x.id === e.id ? e : x)) : [...trip.expenses, e] };
+  const rate = tripRate(trip, e.currency);
+  const known = e.currency === "THB" || !!trip.rates?.[e.currency];
+  const rates = known ? (trip.rates ?? { THB: 1 }) : normalizeRates({ ...(trip.rates ?? seedRates()), [e.currency]: rate });
+  const expense = expenseInRates({ ...e, rate }, rates);
+  const base = rates === trip.rates ? trip : { ...trip, rates };
+  const exists = base.expenses.some((x) => x.id === expense.id);
+  return { ...base, expenses: exists ? base.expenses.map((x) => (x.id === expense.id ? expense : x)) : [...base.expenses, expense] };
 }
 
 export const withoutExpense = (trip: Trip, id: string): Trip => ({ ...trip, expenses: trip.expenses.filter((x) => x.id !== id) });

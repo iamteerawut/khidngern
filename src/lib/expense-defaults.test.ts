@@ -21,8 +21,8 @@ test("with nobody chosen as you, the fund pays", () => {
 });
 
 test("later expenses repeat the last payer, split and currency", () => {
-  const d = newExpenseDefaults(trip([exp("old", { ts: 1, payer: "a" }), exp("new", { ts: 2, payer: "b", split: ["b", "c"], currency: "CNY", rate: 5.17 })]), "c");
-  assert.deepEqual([d.payer, d.split, d.currency, d.rate], ["b", ["b", "c"], "CNY", 5.17]);
+  const d = newExpenseDefaults({ ...trip([exp("old", { ts: 1, payer: "a" }), exp("new", { ts: 2, payer: "b", split: ["b", "c"], currency: "CNY", rate: 5.17 })]), rates: { CNY: 5.02 } }, "c");
+  assert.deepEqual([d.payer, d.split, d.currency, d.rate], ["b", ["b", "c"], "CNY", 5.02]);
 });
 
 test("a payer or sharer who has since been removed is dropped", () => {
@@ -47,15 +47,15 @@ test("recent notes are capped", () => {
 });
 
 test("with no expenses yet, a new one starts in the trip's default currency", () => {
-  const d = newExpenseDefaults({ ...trip([]), currency: "CNY", rate: 5.17 });
+  const d = newExpenseDefaults({ ...trip([]), currency: "CNY", rates: { CNY: 5.17 } });
   assert.deepEqual([d.currency, d.rate], ["CNY", 5.17]);
 });
 
-test("what you used last beats the trip's default", () => {
-  const d = newExpenseDefaults({ ...trip([exp("e", { currency: "JPY", rate: 0.23 })]), currency: "CNY", rate: 5.17 });
-  assert.deepEqual([d.currency, d.rate], ["JPY", 0.23]);
+test("what you used last beats the trip's default currency, but the rate always comes from the trip table", () => {
+  const d = newExpenseDefaults({ ...trip([exp("e", { currency: "JPY", rate: 0.23 })]), currency: "CNY", rates: { CNY: 5.17, JPY: 0.24 } });
+  assert.deepEqual([d.currency, d.rate], ["JPY", 0.24]);
 });
 
-test("a default currency without a rate falls back to 1 rather than a wrong number", () => {
-  assert.equal(newExpenseDefaults({ ...trip([]), currency: "CNY" }).rate, 1);
+test("a currency missing from the table falls back to the built-in seed, not 1", () => {
+  assert.equal(newExpenseDefaults({ ...trip([]), currency: "CNY" }).rate > 1, true);
 });

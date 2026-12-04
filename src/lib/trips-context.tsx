@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { announceOwnTrip } from "./offline";
+import { migrateTripRates } from "./rates";
 import { tripsStore, withoutTrip, withTrip } from "./storage/trips";
 import { newestFirst, newTrip } from "./trip-ops";
 import type { Trip, TripDetails } from "./types";
@@ -17,6 +18,14 @@ interface TripsApi {
 
 const Ctx = createContext<TripsApi | null>(null);
 
+function readTrips(): Trip[] {
+  const raw = tripsStore.get();
+  const migrated = raw.map(migrateTripRates);
+  const changed = migrated.some((t, i) => t !== raw[i]);
+  if (changed) tripsStore.set(migrated);
+  return newestFirst(migrated);
+}
+
 /**
  * The trips on this device. localStorage is the source of truth: every change is applied to what is stored
  * right now (so two open tabs don't overwrite each other), and the screen follows the store.
@@ -27,7 +36,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
 
   // Client only: it reads localStorage.
   useEffect(() => {
-    const load = () => setTrips(newestFirst(tripsStore.get()));
+    const load = () => setTrips(readTrips());
     queueMicrotask(() => {
       load();
       setReady(true);

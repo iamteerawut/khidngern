@@ -37,6 +37,7 @@ export interface Expense {
   splitMode?: SplitMode;
   weights?: Record<string, number>;
   method?: PayMethod;
+  /** @deprecated Prefer putting where/what in `name`. Kept for older trips. */
   place?: string;
 }
 
@@ -52,7 +53,7 @@ export interface Payment {
 type TripStatus = "active" | "closed";
 
 /** What you can set about a trip when creating or editing it. */
-export type TripDetails = Pick<Trip, "name" | "startDate" | "endDate" | "currency" | "rate">;
+export type TripDetails = Pick<Trip, "name" | "startDate" | "endDate" | "currency" | "rates" | "ratesFetchedAt">;
 
 export interface Trip {
   id: string;
@@ -66,7 +67,15 @@ export interface Trip {
   /** yyyy-mm-dd */
   startDate?: string;
   endDate?: string;
-  /** Default currency (and its rate to THB) for new expenses when nothing was used yet. */
+  /** Default currency for new expenses when nothing was used yet. */
   currency?: string;
+  /**
+   * THB per 1 unit of each currency (THB is always 1). One rate per currency for the whole trip.
+   * Changing a rate recalculates every expense in that currency.
+   */
+  rates?: Record<string, number>;
+  /** When `rates` were last filled from the market API (ms). */
+  ratesFetchedAt?: number;
+  /** @deprecated Legacy single default rate; migrated into `rates`. */
   rate?: number;
 }

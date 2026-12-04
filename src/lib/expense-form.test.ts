@@ -4,8 +4,8 @@ import { buildExpense, type ExpenseFields } from "./expense-form.ts";
 import { fromDateInput, toDateInput } from "./dates.ts";
 
 const fields: ExpenseFields = {
-  amount: 100, currency: "CNY", rate: 5, category: "food", name: "  Hotpot ", payer: "a", sharers: ["a", "b"],
-  choice: "equal", weights: {}, date: "2026-11-12", place: " Qingdao ",
+  amount: 100, currency: "CNY", rate: 5, category: "food", name: "  Hotpot · Qingdao ", payer: "a", sharers: ["a", "b"],
+  choice: "equal", weights: {}, date: "2026-11-12",
 };
 let n = 0;
 const newId = () => `new-${++n}`;
@@ -14,14 +14,15 @@ test("a new expense gets an id, the baht value and trimmed text", () => {
   const e = buildExpense(fields, null, newId);
   assert.equal(e.id, "new-1");
   assert.equal(e.thb, 500);
-  assert.equal(e.name, "Hotpot");
-  assert.equal(e.place, "Qingdao");
+  assert.equal(e.name, "Hotpot · Qingdao");
   assert.equal(e.ts, fromDateInput("2026-11-12", e.ts));
   assert.equal("splitMode" in e, false, "an equal split stores no mode");
+  assert.equal("place" in e, false, "place is no longer stored from the form");
 });
 
-test("an empty place is dropped", () => {
-  assert.equal(buildExpense({ ...fields, place: "   " }, null, newId).place, undefined);
+test("editing clears a legacy place field", () => {
+  const before = { ...buildExpense(fields, null, newId), place: "Old place" };
+  assert.equal(buildExpense(fields, before, newId).place, undefined);
 });
 
 test("a custom split stores its mode and the numbers of the people sharing only", () => {

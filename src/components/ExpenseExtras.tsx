@@ -5,13 +5,11 @@ import { faBuildingColumns, faChevronDown, faChevronUp, faCreditCard, faMoneyBil
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { PayMethod } from "@/lib/types";
-import { chip, cx, fieldLabel, textInput } from "@/lib/ui";
+import { chip, cx, fieldLabel } from "@/lib/ui";
 
 interface Props {
   method?: PayMethod;
   onMethod: (m: PayMethod | undefined) => void;
-  place: string;
-  onPlace: (p: string) => void;
 }
 
 const METHODS = [
@@ -20,10 +18,10 @@ const METHODS = [
   { id: "transfer" as const, icon: faBuildingColumns },
 ];
 
-/** The optional details of an expense, tucked away so the fast path stays fast: how it was paid and where. */
-export function ExpenseExtras({ method, onMethod, place, onPlace }: Props) {
+/** Optional payment method, tucked away so the fast path stays on amount + note. */
+export function ExpenseExtras({ method, onMethod }: Props) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(!!method || !!place);
+  const [open, setOpen] = useState(!!method);
   const labels = { cash: t.methodCash, card: t.methodCard, transfer: t.methodTransfer };
 
   return (
@@ -42,9 +40,6 @@ export function ExpenseExtras({ method, onMethod, place, onPlace }: Props) {
               </button>
             ))}
           </div>
-
-          <label className={fieldLabel} htmlFor="expense-place">{t.place}</label>
-          <input id="expense-place" className={textInput} value={place} maxLength={80} placeholder={t.placePlaceholder} onChange={(e) => onPlace(e.target.value)} />
         </div>
       )}
     </div>

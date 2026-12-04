@@ -2,10 +2,10 @@
 
 Log shared expenses on a trip and see who owes whom. Thai and English UI. It runs in the browser with no account and no server: trips are stored on the device.
 
-- Expenses in any currency (you set the rate), an optional group fund, and totals by category and by person
+- Expenses in any currency (one trip rate per currency, seeded from the market when you create the trip), an optional group fund, and totals by category and by person
 - **Unequal splits** by shares, percent or amount, with each person's part shown as you type
 - **Trip details:** dates ("Day 3 of 7") and a default currency
-- Per expense: payment method and place; the history can be searched and filtered, and a duplicate bill is flagged
+- Per expense: optional payment method; the history can be searched and filtered, and a duplicate bill is flagged
 - A settle-up receipt with the fewest transfers, a **PromptPay QR** for each one, and recorded payments as people pay
 - **Offline and installable (PWA):** works with no signal, including creating a new trip
 - "Who am I": pick yourself once per trip to see what *you* owe and pay in one tap
@@ -31,6 +31,7 @@ npm test         # unit tests
 src/app/               routes: / (trips), /trips/[id], its /summary and /report; globals.css holds the Tailwind theme
 src/components/        sheets (add expense, people, top-up, share, pay), page sections, small primitives
 src/lib/calc.ts        totals, per-person balances, settle-up (split.ts: who owes what in an unequal split)
+src/lib/rates.ts       trip exchange-rate table, market fetch (Frankfurter), migrate + recalculate
 src/lib/trip-ops.ts    every change to a trip as a pure function (add an expense, a person, a payment…)
 src/lib/expense-form.ts  turns the add-expense form into the stored expense
 src/lib/trips-context  the trips on this device in React state; use-trip.ts is one trip by id

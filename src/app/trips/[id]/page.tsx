@@ -25,7 +25,7 @@ import { calcTrip, type Transfer } from "@/lib/calc";
 import { useI18n } from "@/lib/i18n";
 import { useMe } from "@/lib/me";
 import { useOfflineTripPages } from "@/lib/offline";
-import { withExpense, withoutExpense } from "@/lib/trip-ops";
+import { withExpense, withoutExpense, withTripDetails } from "@/lib/trip-ops";
 import { useTrip, type TripApi } from "@/lib/use-trip";
 import type { Expense, Trip } from "@/lib/types";
 import { bottomBar, button, cx, iconButton, pageShell } from "@/lib/ui";
@@ -104,7 +104,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       {modal?.kind === "topup" && <TopupSheet trip={trip} update={update} toast={toast} onClose={close} />}
       {modal?.kind === "history" && <HistorySheet trip={trip} onClose={close} onEdit={edit} />}
       {modal?.kind === "expense" && (
-        <ExpenseSheet trip={trip} editing={modal.editing} toast={toast} meId={me.meId} onClose={close} onSave={saveExpense} onDelete={deleteExpense} />
+        <ExpenseSheet trip={trip} editing={modal.editing} meId={me.meId} onClose={close} onSave={saveExpense} onDelete={deleteExpense} />
       )}
       {modal?.kind === "menu" && (
         <TripMenu
@@ -114,7 +114,16 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
           onDelete={() => setModal({ kind: "confirmDelete" })}
         />
       )}
-      {modal?.kind === "details" && <TripDetailsSheet title={t.tripDetails} submitLabel={t.save} initial={trip} onSubmit={(d) => { update((tr) => ({ ...tr, ...d })); close(); }} onClose={close} />}
+      {modal?.kind === "details" && (
+        <TripDetailsSheet
+          title={t.tripDetails}
+          submitLabel={t.save}
+          initial={trip}
+          trip={trip}
+          onSubmit={(d) => { update((tr) => withTripDetails(tr, d)); close(); }}
+          onClose={close}
+        />
+      )}
       {modal?.kind === "confirmDelete" && (
         <ConfirmSheet
           danger

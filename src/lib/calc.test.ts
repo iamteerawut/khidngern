@@ -52,16 +52,14 @@ test("percent and amount splits sum correctly into the totals", () => {
   assert.deepEqual([c.share.a, c.share.b, c.share.c].map(Math.round), [500, 300, 200]);
 });
 
-test("each expense keeps its own currency and rate, so the trip's default currency never changes the totals", () => {
+test("totals use each expense's stored baht value", () => {
   const mixed: Trip = {
     ...trip,
+    rates: { THB: 1, CNY: 5 },
     expenses: [
       { id: "1", ts: 1, name: "", category: "food", amount: 300, currency: "THB", rate: 1, thb: 300, payer: "a", split: ["a", "b", "c"] },
       { id: "2", ts: 2, name: "", category: "food", amount: 100, currency: "CNY", rate: 5, thb: 500, payer: "b", split: ["a", "b", "c"] },
     ],
   };
-  const before = calcTrip(mixed);
-  const after = calcTrip({ ...mixed, currency: "JPY", rate: 0.24 });
-  assert.equal(before.total, 800);
-  assert.deepEqual(after, before);
+  assert.equal(calcTrip(mixed).total, 800);
 });

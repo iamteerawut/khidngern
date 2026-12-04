@@ -8,7 +8,7 @@ export interface HistoryFilter {
 }
 
 /**
- * Narrow the history. `describe` gives the text a search should look through (the note, place,
+ * Narrow the history. `describe` gives the text a search should look through (the note,
  * category, who paid ... in the language on screen), so the search matches what people read.
  */
 export function filterExpenses(expenses: Expense[], f: HistoryFilter, describe: (e: Expense) => string): Expense[] {

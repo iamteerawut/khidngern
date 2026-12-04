@@ -10,9 +10,9 @@ import { newExpenseDefaults, recentNotes } from "@/lib/expense-defaults";
 import { buildExpense } from "@/lib/expense-form";
 import { baht } from "@/lib/format";
 import { expenseName, useI18n } from "@/lib/i18n";
+import { tripRate } from "@/lib/rates";
 import { splitStatus, startingWeights, toggleSharer, weightNumbers, type SplitChoice } from "@/lib/split";
 import { createStore } from "@/lib/storage/persistent";
-import type { ToastAction } from "@/lib/toast";
 import { FUND, type CategoryId, type Expense, type PayMethod, type PayerId, type Trip } from "@/lib/types";
 import { button, chip, cx, fieldLabel, fieldLabelAction, scrollRow, textInput, textInputBase } from "@/lib/ui";
 import { AmountPad } from "./AmountPad";
@@ -32,19 +32,17 @@ interface Props {
   onSave: (e: Expense, opts: { another: boolean }) => void;
   onDelete: (e: Expense) => void;
   onClose: () => void;
-  toast: (msg: string, action?: ToastAction) => void;
   /** This device's owner: the default payer when nothing else suggests one. */
   meId?: string | null;
 }
 
 const addAnotherPref = createStore("khidngern.addAnother", false);
 
-export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, toast, meId }: Props) {
+export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }: Props) {
   const { t, locale } = useI18n();
   const [start] = useState(() => editing ?? newExpenseDefaults(trip, meId));
   const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
   const [currency, setCurrency] = useState(start.currency);
-  const [rate, setRate] = useState(start.rate);
   const [category, setCategory] = useState<CategoryId>(editing?.category ?? "food");
   const [name, setName] = useState(editing && expenseName(editing, t) !== t.categories[editing.category] ? editing.name : "");
   const [payer, setPayer] = useState<PayerId>(start.payer);
@@ -56,12 +54,21 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, toast, 
   const [another, setAnother] = useState(() => !editing && addAnotherPref.get());
   const [savedCount, setSavedCount] = useState(0);
   const [method, setMethod] = useState<PayMethod | undefined>(editing?.method);
-  const [place, setPlace] = useState(editing?.place ?? "");
   const [picking, setPicking] = useState<"currency" | "date" | null>(null);
+
+  const rate = tripRate(trip, currency);
 
   if (picking === "date") return <DatePickerSheet value={date} onPick={(d) => { setDate(d); setPicking(null); }} onClose={() => setPicking(null)} />;
   if (picking === "currency") {
-    return <CurrencyPicker code={currency} rate={rate} toast={toast} onCancel={() => setPicking(null)} onApply={(c, r) => { setCurrency(c); setRate(r); setPicking(null); }} />;
+    const tripCodes = ["THB", ...Object.keys(trip.rates ?? {}).filter((c) => c !== "THB")];
+    return (
+      <CurrencyPicker
+        code={currency}
+        codes={tripCodes}
+        onCancel={() => setPicking(null)}
+        onApply={(c) => { setCurrency(c); setPicking(null); }}
+      />
+    );
   }
 
   const value = parseFloat(amount) || 0;
@@ -91,13 +98,12 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, toast, 
   const save = () => {
     if (!canSave) return;
     const keepOpen = another && !editing;
-    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice, weights, date, method, place };
+    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice, weights, date, method };
     onSave(buildExpense(fields, editing, () => crypto.randomUUID()), { another: keepOpen });
     if (keepOpen) {
-      // Ready for the next one: amount, note and place start over, everything else carries on.
+      // Ready for the next one: amount and note start over, everything else carries on.
       setAmount("");
       setName("");
-      setPlace("");
       setSavedCount((n) => n + 1);
     }
   };
@@ -186,7 +192,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, toast, 
           )}
           {choice === "equal" && split.length > 0 && thb > 0 && <div className="mb-1 mt-2.5 text-center text-sm text-ink-soft">{t.perHead(baht(thb / split.length), split.length)}</div>}
 
-          <ExpenseExtras method={method} onMethod={setMethod} place={place} onPlace={setPlace} />
+          <ExpenseExtras method={method} onMethod={setMethod} />
 
           {!editing && <Switch checked={another} onChange={(v) => { setAnother(v); addAnotherPref.set(v); }}>{t.addAnother}</Switch>}
           {editing && (

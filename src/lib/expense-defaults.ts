@@ -1,3 +1,4 @@
+import { tripRate } from "./rates.ts";
 import { FUND, type CategoryId, type Expense, type Trip } from "./types.ts";
 
 export type StartingPoint = Pick<Expense, "currency" | "rate" | "payer" | "split">;
@@ -8,9 +9,10 @@ export function newExpenseDefaults(trip: Trip, meId?: string | null): StartingPo
   const everyone = trip.members.map((m) => m.id);
   const exists = (id: string) => everyone.includes(id);
   const sharers = last?.split.filter(exists) ?? [];
+  const currency = last?.currency ?? trip.currency ?? "THB";
   return {
-    currency: last?.currency ?? trip.currency ?? "THB",
-    rate: last?.rate ?? (trip.currency ? trip.rate : undefined) ?? 1,
+    currency,
+    rate: tripRate(trip, currency),
     payer: last && (last.payer === FUND || exists(last.payer)) ? last.payer : (meId ?? FUND),
     split: sharers.length ? sharers : everyone,
   };

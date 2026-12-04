@@ -8,8 +8,20 @@ const expense = (id: string, amount = 100): Expense => ({ id, ts: 1, name: "", c
 const trip: Trip = newTrip({ name: "T" }, "t1", 5);
 
 test("a new trip is empty and active, and keeps the details it was given", () => {
-  const t = newTrip({ name: "Osaka", startDate: "2026-11-12", currency: "JPY", rate: 0.23 }, "t2", 9);
-  assert.deepEqual(t, { name: "Osaka", startDate: "2026-11-12", currency: "JPY", rate: 0.23, id: "t2", status: "active", members: [], fund: [], expenses: [], payments: [], createdAt: 9 });
+  const t = newTrip({ name: "Osaka", startDate: "2026-11-12", currency: "JPY", rates: { THB: 1, JPY: 0.23 } }, "t2", 9);
+  assert.equal(t.name, "Osaka");
+  assert.equal(t.startDate, "2026-11-12");
+  assert.equal(t.currency, "JPY");
+  assert.equal(t.rates!.JPY, 0.23);
+  assert.equal(t.rates!.THB, 1);
+  assert.deepEqual([t.id, t.status, t.createdAt, t.members, t.expenses], ["t2", "active", 9, [], []]);
+});
+
+test("saving an expense uses the trip rate for that currency", () => {
+  const priced = newTrip({ name: "T", rates: { THB: 1, CNY: 5.02 } }, "t", 1);
+  const saved = withExpense(priced, { id: "e", ts: 1, name: "", category: "food", amount: 100, currency: "CNY", rate: 1, thb: 1, payer: "a", split: ["a"] });
+  assert.equal(saved.expenses[0].rate, 5.02);
+  assert.equal(saved.expenses[0].thb, 502);
 });
 
 test("trips are listed newest first without touching the input", () => {
