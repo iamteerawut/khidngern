@@ -5,7 +5,9 @@ import { faCircleInfo, faLock, faPlus, faReceipt, faSuitcaseRolling } from "@for
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { EmptyState } from "@/components/EmptyState";
+import { ImportTripButton } from "@/components/ImportTripButton";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { LangToggle } from "@/components/LangToggle";
 import { PageHeader } from "@/components/PageHeader";
@@ -17,15 +19,25 @@ import { baht, readableBg } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { formatRange } from "@/lib/trip-dates";
 import { useOfflineStarterPages } from "@/lib/offline";
+import { useToast } from "@/lib/toast";
 import { useTrips } from "@/lib/trips-context";
+import type { Trip } from "@/lib/types";
 import { bottomBar, button, ellipsis, pageShell, rows, sectionHead } from "@/lib/ui";
 
 export default function HomePage() {
-  const { trips, ready, createTrip } = useTrips();
+  const { trips, ready, createTrip, importTrip } = useTrips();
   const { t, locale } = useI18n();
+  const toast = useToast();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [pendingImport, setPendingImport] = useState<Trip | null>(null);
   useOfflineStarterPages();
+
+  const applyImport = (trip: Trip) => {
+    const result = importTrip(trip);
+    toast(result === "replaced" ? t.tripReplaced : t.tripImported);
+    router.push(`/trips/${trip.id}`);
+  };
 
   return (
     <main className={pageShell}>
@@ -61,11 +73,31 @@ export default function HomePage() {
       )}
 
       <div className={bottomBar}>
-        <button className={button("primary", { grow: true })} onClick={() => setCreating(true)}><FontAwesomeIcon icon={faPlus} /> {t.newTrip}</button>
+        <ImportTripButton
+          className={button("white")}
+          onPick={(trip) => {
+            if (trips.some((x) => x.id === trip.id)) setPendingImport(trip);
+            else applyImport(trip);
+          }}
+        />
+        <button type="button" className={button("primary", { grow: true })} onClick={() => setCreating(true)}><FontAwesomeIcon icon={faPlus} /> {t.newTrip}</button>
       </div>
 
       {creating && (
         <TripDetailsSheet title={t.newTrip} submitLabel={t.createTrip} initial={{ name: "" }} onClose={() => setCreating(false)} onSubmit={(d) => router.push(`/trips/${createTrip(d).id}`)} />
+      )}
+      {pendingImport && (
+        <ConfirmSheet
+          danger
+          title={t.importTrip}
+          message={t.confirmReplaceTrip(pendingImport.name)}
+          confirmLabel={t.replaceTrip}
+          onClose={() => setPendingImport(null)}
+          onConfirm={() => {
+            applyImport(pendingImport);
+            setPendingImport(null);
+          }}
+        />
       )}
     </main>
   );

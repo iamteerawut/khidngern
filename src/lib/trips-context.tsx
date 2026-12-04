@@ -12,6 +12,8 @@ interface TripsApi {
   /** False until the trips have been read from this device. */
   ready: boolean;
   createTrip: (details: TripDetails) => Trip;
+  /** Adds the trip, or replaces the one with the same id (restore from backup). */
+  importTrip: (trip: Trip) => "created" | "replaced";
   updateTrip: (id: string, fn: (t: Trip) => Trip) => void;
   deleteTrip: (id: string) => void;
 }
@@ -51,6 +53,14 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     return trip;
   }, []);
 
+  const importTrip = useCallback((trip: Trip) => {
+    const current = tripsStore.get();
+    const existed = current.some((x) => x.id === trip.id);
+    announceOwnTrip(trip.id);
+    tripsStore.set(withTrip(current, trip));
+    return existed ? "replaced" : "created";
+  }, []);
+
   const updateTrip = useCallback((id: string, fn: (t: Trip) => Trip) => {
     const current = tripsStore.get();
     const prev = current.find((x) => x.id === id);
@@ -61,7 +71,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     tripsStore.set(withoutTrip(tripsStore.get(), id));
   }, []);
 
-  return <Ctx.Provider value={{ trips, ready, createTrip, updateTrip, deleteTrip }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ trips, ready, createTrip, importTrip, updateTrip, deleteTrip }}>{children}</Ctx.Provider>;
 }
 
 export function useTrips() {

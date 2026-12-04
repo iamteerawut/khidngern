@@ -22,7 +22,9 @@ import { TripMenu } from "@/components/TripMenu";
 import { TripUnavailable } from "@/components/TripUnavailable";
 import { WhoAmI } from "@/components/WhoAmI";
 import { calcTrip, type Transfer } from "@/lib/calc";
+import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
+import { serializeTrip, tripBackupFileName } from "@/lib/trip-json";
 import { useMe } from "@/lib/me";
 import { useOfflineTripPages } from "@/lib/offline";
 import { withExpense, withoutExpense, withTripDetails } from "@/lib/trip-ops";
@@ -111,6 +113,11 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
           tripId={id}
           onClose={close}
           onDetails={() => setModal({ kind: "details" })}
+          onExport={() => {
+            downloadText(tripBackupFileName(trip.name), serializeTrip(trip), "application/json");
+            toast(t.backupSaved);
+            close();
+          }}
           onDelete={() => setModal({ kind: "confirmDelete" })}
         />
       )}

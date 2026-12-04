@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseTripJson, serializeTrip, tripBackupFileName } from "./trip-json.ts";
+import { newTrip, withExpense, withMember, withPromptPayId } from "./trip-ops.ts";
+import type { Expense, Trip } from "./types.ts";
+
+const expense = (over: Partial<Expense> = {}): Expense => ({
+  id: "e1",
+  ts: 1_700_000_000_000,
+  name: "Dinner",
+  category: "food",
+  amount: 457,
+  currency: "CNY",
+  rate: 5.02,
+  thb: 2294.14,
+  payer: "a",
+  split: ["a", "b"],
+  ...over,
+});
+
+function sample(): Trip {
+  const t = newTrip(
+    { name: "Qingdao 2026", startDate: "2026-11-12", endDate: "2026-11-18", currency: "CNY", rates: { THB: 1, CNY: 5.02 }, ratesFetchedAt: 1_700_000_111_000 },
+    "trip-1",
+    1_700_000_000_000,
+  );
+  const withPeople = withMember(withMember(t, "a", "Bow"), "b", "Ink");
+  return withExpense(withPromptPayId(withPeople, "a", "0812345678"), expense());
+}
+
+test("the backup file name keeps Thai and ends in .json", () => {
+  assert.equal(tripBackupFileName("ชิงเต๋า Trip 2026"), "khidngern-ชิงเต๋า-Trip-2026.json");
+});
+
+test("serializeTrip writes a versioned envelope around the trip", () => {
+  const json = serializeTrip(sample(), 1_800_000_000_000);
+  const body = JSON.parse(json);
+  assert.equal(body.format, "khidngern.trip");
+  assert.equal(body.version, 1);
+  assert.equal(body.exportedAt, 1_800_000_000_000);
+  assert.equal(body.trip.id, "trip-1");
+  assert.equal(body.trip.name, "Qingdao 2026");
+  assert.equal(body.trip.members[0].promptPayId, "0812345678");
+  assert.equal(body.trip.rates.CNY, 5.02);
+  assert.ok(json.includes("\n"), "pretty-printed so a human can read the backup");
+});
+
+test("a trip round-trips through JSON with the same people, expenses and rates", () => {
+  const original = sample();
+  const parsed = parseTripJson(serializeTrip(original, 9));
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.exportedAt, 9);
+  assert.equal(parsed.version, 1);
+  assert.deepEqual(parsed.trip, original);
+});
+
+test("a leading byte-order mark does not break import", () => {
+  const parsed = parseTripJson("\uFEFF" + serializeTrip(sample(), 1));
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.trip.id, "trip-1");
+});
+
+test("legacy single-rate trips are migrated on import", () => {
+  const legacy = {
+    format: "khidngern.trip",
+    version: 1,
+    exportedAt: 1,
+    trip: {
+      id: "old",
+      name: "Osaka",
+      status: "active",
+      members: [],
+      fund: [],
+      expenses: [{ id: "e", ts: 2, name: "", category: "food", amount: 100, currency: "JPY", rate: 0.23, thb: 23, payer: "a", split: ["a"] }],
+      payments: [],
+      createdAt: 1,
+      currency: "JPY",
+      rate: 0.23,
+    },
+  };
+  const parsed = parseTripJson(JSON.stringify(legacy));
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.trip.rate, undefined);
+  assert.equal(parsed.trip.rates?.JPY, 0.23);
+  assert.equal(parsed.trip.expenses[0].thb, 23);
+});
+
+test("garbage, a spreadsheet, and a raw trip without the envelope are rejected", () => {
+  assert.deepEqual(parseTripJson("not json"), { ok: false, error: "notJson" });
+  assert.deepEqual(parseTripJson("Date,Note\n2026-11-14,Dinner"), { ok: false, error: "notJson" });
+  assert.deepEqual(parseTripJson(JSON.stringify(sample())), { ok: false, error: "notTrip" });
+  assert.deepEqual(parseTripJson(JSON.stringify({ format: "khidngern.trip", version: 1, exportedAt: 1, trip: { id: "" } })), { ok: false, error: "notTrip" });
+});
+
+test("a newer envelope version is rejected so we do not silently drop fields", () => {
+  const newer = { format: "khidngern.trip", version: 2, exportedAt: 1, trip: sample() };
+  assert.deepEqual(parseTripJson(JSON.stringify(newer)), { ok: false, error: "unsupportedVersion" });
+});
