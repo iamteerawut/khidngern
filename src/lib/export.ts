@@ -23,9 +23,8 @@ export function expensesCsv(trip: Trip, t: Dict): string {
   const people = trip.members.map((m) => m.name);
   const nameOf = (id?: string) => trip.members.find((m) => m.id === id)?.name;
   const splitType = { shares: t.splitShares, percent: t.splitPercent, amount: t.splitAmount };
-  const method = { cash: t.methodCash, card: t.methodCard, transfer: t.methodTransfer };
 
-  const header = [c.date, c.note, c.category, c.amount, c.currency, c.rate, c.thb, c.paidBy, c.splitBetween, c.splitType, c.method, c.place, ...people];
+  const header = [c.date, c.note, c.category, c.amount, c.currency, c.rate, c.thb, c.paidBy, c.splitBetween, c.splitType, c.place, ...people];
   const rows = trip.expenses
     .slice()
     .sort((a, b) => a.ts - b.ts)
@@ -42,7 +41,6 @@ export function expensesCsv(trip: Trip, t: Dict): string {
         e.payer === "fund" ? t.fund : (nameOf(e.payer) ?? ""),
         e.split.map((id) => nameOf(id) ?? "").join(" + "),
         e.splitMode ? splitType[e.splitMode] : t.splitEqual,
-        e.method ? method[e.method] : undefined,
         e.place,
         ...trip.members.map((m) => (m.id in shares ? money(shares[m.id]) : "")),
       ];

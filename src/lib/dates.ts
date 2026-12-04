@@ -26,6 +26,10 @@ export function groupByDay<T extends { ts: number }>(items: T[]) {
   return groups;
 }
 
+/** The month the calendar should open on: the selected day, else a hint (trip start), else today. */
+export const calendarFocus = (value: string, hint: string | undefined, today: string) =>
+  value || hint || today;
+
 /** yyyy-mm-dd in local time. */
 export function toDateInput(ts: number) {
   const d = new Date(ts);

@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCalendarDay, faTrashCan, faWallet } from "@fortawesome/free-solid-svg-icons";
+import { faTrashCan, faWallet } from "@fortawesome/free-solid-svg-icons";
 import { useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { dayLabel, fromDateInput, toDateInput } from "@/lib/dates";
@@ -10,16 +10,15 @@ import { newExpenseDefaults, recentNotes } from "@/lib/expense-defaults";
 import { buildExpense } from "@/lib/expense-form";
 import { baht } from "@/lib/format";
 import { expenseName, useI18n } from "@/lib/i18n";
-import { tripRate } from "@/lib/rates";
+import { tripCurrencyOptions, tripRate } from "@/lib/rates";
 import { splitStatus, startingWeights, toggleSharer, weightNumbers, type SplitChoice } from "@/lib/split";
 import { createStore } from "@/lib/storage/persistent";
-import { FUND, type CategoryId, type Expense, type PayMethod, type PayerId, type Trip } from "@/lib/types";
-import { button, chip, cx, fieldLabel, fieldLabelAction, scrollRow, textInput, textInputBase } from "@/lib/ui";
+import { FUND, type CategoryId, type Expense, type PayerId, type Trip } from "@/lib/types";
+import { button, chip, cx, fieldLabel, fieldLabelAction, scrollRow, textInput } from "@/lib/ui";
 import { AmountPad } from "./AmountPad";
 import { CategoryIcon } from "./CategoryIcon";
-import { CurrencyPicker } from "./CurrencyPicker";
-import { DatePickerSheet } from "./DatePickerSheet";
-import { ExpenseExtras } from "./ExpenseExtras";
+import { ConfirmSheet } from "./ConfirmSheet";
+import { DateField } from "./DatePicker";
 import { MemberChip } from "./MemberChip";
 import { Sheet } from "./Sheet";
 import { SplitEditor } from "./SplitEditor";
@@ -53,23 +52,10 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const [date, setDate] = useState(() => toDateInput(editing?.ts ?? Date.now()));
   const [another, setAnother] = useState(() => !editing && addAnotherPref.get());
   const [savedCount, setSavedCount] = useState(0);
-  const [method, setMethod] = useState<PayMethod | undefined>(editing?.method);
-  const [picking, setPicking] = useState<"currency" | "date" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const rate = tripRate(trip, currency);
-
-  if (picking === "date") return <DatePickerSheet value={date} onPick={(d) => { setDate(d); setPicking(null); }} onClose={() => setPicking(null)} />;
-  if (picking === "currency") {
-    const tripCodes = ["THB", ...Object.keys(trip.rates ?? {}).filter((c) => c !== "THB")];
-    return (
-      <CurrencyPicker
-        code={currency}
-        codes={tripCodes}
-        onCancel={() => setPicking(null)}
-        onApply={(c) => { setCurrency(c); setPicking(null); }}
-      />
-    );
-  }
+  const currencies = tripCurrencyOptions(trip, currency);
 
   const value = parseFloat(amount) || 0;
   const thb = value * rate;
@@ -98,7 +84,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const save = () => {
     if (!canSave) return;
     const keepOpen = another && !editing;
-    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice, weights, date, method };
+    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice, weights, date };
     onSave(buildExpense(fields, editing, () => crypto.randomUUID()), { another: keepOpen });
     if (keepOpen) {
       // Ready for the next one: amount and note start over, everything else carries on.
@@ -107,6 +93,19 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
       setSavedCount((n) => n + 1);
     }
   };
+
+  if (confirmDelete && editing) {
+    return (
+      <ConfirmSheet
+        danger
+        title={t.deleteExpense}
+        message={t.confirmDeleteExpense}
+        confirmLabel={t.deleteExpense}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => onDelete(editing)}
+      />
+    );
+  }
 
   return (
     <Sheet
@@ -117,7 +116,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
       footer={
         <>
           {dup && (
-            <p className="mb-2 rounded-xl bg-sun-soft px-3 py-2 text-sm text-[#7a4d06]" role="alert">
+            <p className="mb-2 rounded-xl bg-sun-soft px-3 py-2 text-sm text-sun-ink" role="alert">
               {t.duplicateWarning(expenseName(dup, t), baht(dup.thb))}
             </p>
           )}
@@ -129,7 +128,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
     >
       {/* One column on phones; amount and keypad beside the form on tablets and landscape phones. */}
       <div className="md:grid md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:gap-6">
-        <AmountPad amount={amount} onAmount={setAmount} currency={currency} rate={rate} thb={thb} onPickCurrency={() => setPicking("currency")} />
+        <AmountPad amount={amount} onAmount={setAmount} currency={currency} rate={rate} thb={thb} currencies={currencies} onCurrency={setCurrency} />
 
         <div>
           <div className={cx(scrollRow, "mb-3")} role="group">
@@ -141,9 +140,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
           </div>
           <div className="mb-1 mt-3 flex items-stretch gap-2">
             <input className={textInput} aria-label={notePlaceholder} placeholder={notePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
-            <button className={cx(textInputBase, "flex shrink-0 items-center gap-2 px-3.5 font-medium")} aria-label={`${t.date}: ${dateLabel}`} onClick={() => setPicking("date")}>
-              <FontAwesomeIcon icon={faCalendarDay} className="text-ink-soft" />{dateLabel}
-            </button>
+            <DateField value={date} onChange={setDate} display={dateLabel} aria-label={`${t.date}: ${dateLabel}`} />
           </div>
           {!name.trim() && recent.length > 0 && (
             <div className={cx(scrollRow, "-mb-0.5 mt-1")} role="group" aria-label={t.recentNotes}>
@@ -192,11 +189,9 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
           )}
           {choice === "equal" && split.length > 0 && thb > 0 && <div className="mb-1 mt-2.5 text-center text-sm text-ink-soft">{t.perHead(baht(thb / split.length), split.length)}</div>}
 
-          <ExpenseExtras method={method} onMethod={setMethod} />
-
           {!editing && <Switch checked={another} onChange={(v) => { setAnother(v); addAnotherPref.set(v); }}>{t.addAnother}</Switch>}
           {editing && (
-            <button className={button("danger", { block: true })} onClick={() => onDelete(editing)}>
+            <button className={button("danger", { block: true })} onClick={() => setConfirmDelete(true)}>
               <FontAwesomeIcon icon={faTrashCan} /> {t.deleteExpense}
             </button>
           )}

@@ -9,7 +9,7 @@ import { formatRange, tripProgress } from "@/lib/trip-dates";
 import type { Trip } from "@/lib/types";
 import { card } from "@/lib/ui";
 
-/** Where and when, total spent, the average per person, and a bar of where the money went. */
+/** Where and when, total spent, and a bar of where the money went. */
 export function TripHero({ trip, totals }: { trip: Trip; totals: TripTotals }) {
   const { t, locale } = useI18n();
   const { total, byCategory } = totals;
@@ -35,10 +35,7 @@ export function TripHero({ trip, totals }: { trip: Trip; totals: TripTotals }) {
       )}
       <div className="text-sm text-ink-soft">{t.totalSpent}</div>
       <div className="mb-1.5 mt-0.5 text-4xl font-bold tracking-tight">{baht(total)}</div>
-      <div className="flex flex-wrap gap-4 text-sm text-ink-soft">
-        <span>{t.memberCount(people)}</span>
-        <span>{t.average} <b className="font-semibold text-ink">{baht(people ? total / people : 0)}</b> {t.perPerson}</span>
-      </div>
+      {people > 0 && <div className="text-sm text-ink-soft">{t.memberCount(people)}</div>}
 
       {segments.length > 0 && (
         <>

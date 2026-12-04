@@ -44,9 +44,11 @@ export default function HomePage() {
     <main className={pageShell}>
       <PageHeader title={t.appName} sub={<span className="truncate">{t.appTagline}</span>} right={<LangToggle />} />
 
-      <p className="mb-2 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-[#7a4d06]">
-        <FontAwesomeIcon icon={faCircleInfo} />{t.localModeNote}
-      </p>
+      {ready && trips.length === 0 && (
+        <p className="mb-2 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-sun-ink">
+          <FontAwesomeIcon icon={faCircleInfo} />{t.localModeNote}
+        </p>
+      )}
       <InstallPrompt />
       <div className={sectionHead}><span>{t.myTrips}</span></div>
       {!ready && (

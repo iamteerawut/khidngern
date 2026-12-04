@@ -20,7 +20,6 @@ export interface FundEntry {
 
 /** How an expense is shared. Equal is the default (no mode stored); otherwise `weights` hold each person's part. */
 export type SplitMode = "shares" | "percent" | "amount";
-export type PayMethod = "cash" | "card" | "transfer";
 
 export interface Expense {
   id: string;
@@ -36,7 +35,6 @@ export interface Expense {
   /** Unequal split: `weights[memberId]` is a number of parts, a percent, or an amount in the expense's currency. */
   splitMode?: SplitMode;
   weights?: Record<string, number>;
-  method?: PayMethod;
   /** @deprecated Prefer putting where/what in `name`. Kept for older trips. */
   place?: string;
 }

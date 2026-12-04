@@ -1,28 +1,41 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import { useI18n } from "@/lib/i18n";
 import type { Member } from "@/lib/types";
-import { chip, cx, hint, scrollRow, sectionHead } from "@/lib/ui";
-import { MemberChip } from "./MemberChip";
+import { card } from "@/lib/ui";
+import { Avatar } from "./Avatar";
 
-/** The people on the trip as a scrolling row; tapping any of them (or Add) opens the People sheet. */
+const SHOWN = 5;
+
+/** One row: stacked avatars, the count, and Edit/View. Hidden until someone is on the trip. */
 export function PeopleStrip({ members, meId, canEdit, onOpen }: { members: Member[]; meId: string | null; canEdit: boolean; onOpen: () => void }) {
   const { t } = useI18n();
+  if (members.length === 0) return null;
+  const shown = members.slice(0, SHOWN);
+  const you = members.find((m) => m.id === meId);
+
   return (
-    <>
-      <div className={sectionHead}><span>{t.people}</span><span className={hint}>{canEdit ? t.tapToEdit : t.tapToView}</span></div>
-      <div className={scrollRow}>
-        {members.map((m) => (
-          <MemberChip key={m.id} member={m} onClick={onOpen} suffix={m.id === meId && <span className="-ml-1 text-meta text-ink-soft">({t.you})</span>} />
+    <button type="button" className={`${card} flex items-center gap-3 text-left`} onClick={onOpen}>
+      <span className="flex shrink-0 pr-1" aria-hidden>
+        {shown.map((m, i) => (
+          <span key={m.id} className={i === 0 ? "relative" : "relative -ml-2"} style={{ zIndex: shown.length - i }}>
+            <Avatar member={m} />
+          </span>
         ))}
-        {canEdit && (
-          <button type="button" className={cx(chip(false, "text"), "font-semibold text-jade-deep")} onClick={onOpen}>
-            <FontAwesomeIcon icon={faPlus} className="text-xs" /> {t.add}
-          </button>
-        )}
-      </div>
-    </>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{t.people}</span>
+        <small className="text-meta text-ink-soft">
+          {t.memberCount(members.length)}
+          {you ? ` · ${t.you}: ${you.name}` : ""}
+        </small>
+      </span>
+      <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-jade-deep">
+        {canEdit ? t.tapToEdit : t.tapToView}
+        <FontAwesomeIcon icon={faChevronRight} className="text-xs" />
+      </span>
+    </button>
   );
 }

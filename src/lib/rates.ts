@@ -27,6 +27,16 @@ export function normalizeRates(rates: Record<string, number>): Record<string, nu
   return out;
 }
 
+/** Currencies on this trip, THB first. Includes `current` if it is missing from the table. */
+export function tripCurrencyOptions(
+  trip: Pick<Trip, "rates" | "rate" | "currency">,
+  current?: string,
+): { code: string; rate: number }[] {
+  const codes = ["THB", ...Object.keys(trip.rates ?? {}).filter((c) => c !== "THB")];
+  if (current && !codes.includes(current)) codes.push(current);
+  return codes.map((code) => ({ code, rate: tripRate(trip, code) }));
+}
+
 /** THB per 1 unit of `code`. Prefers the trip table, then legacy trip.rate, then the built-in seed. */
 export function tripRate(trip: Pick<Trip, "rates" | "rate" | "currency">, code: string): number {
   if (code === "THB") return 1;
@@ -85,11 +95,22 @@ export function rateImpact(trip: Trip, nextRates: Record<string, number>): RateI
   return { changed, expenseCount, totalBefore, totalAfter, hasPayments: trip.payments.length > 0 };
 }
 
+function withoutPayMethod(e: Expense): Expense {
+  if (!("method" in e)) return e;
+  const next = { ...e } as Expense & { method?: unknown };
+  delete next.method;
+  return next;
+}
+
 /**
  * Older trips stored a single default `rate` and per-expense rates.
  * Build one table and recalculate so every currency has one rule.
+ * Also drops leftover `method` from when paid-with was a field.
  */
 export function migrateTripRates(trip: Trip): Trip {
+  if (trip.expenses.some((e) => "method" in e)) {
+    trip = { ...trip, expenses: trip.expenses.map(withoutPayMethod) };
+  }
   if (trip.rates && Object.keys(trip.rates).length > 0) {
     const rates = normalizeRates(trip.rates);
     const needsRecalc = trip.expenses.some((e) => {

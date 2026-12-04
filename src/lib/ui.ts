@@ -5,7 +5,7 @@ export const cx = (...parts: (string | false | null | undefined)[]) => parts.fil
 type ButtonVariant = "primary" | "white" | "dark" | "danger" | "destructive";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-jade text-white shadow-[0_4px_12px_rgba(14,125,87,.22)] disabled:bg-line disabled:text-ink-soft disabled:shadow-none",
+  primary: "bg-jade text-white shadow-[0_4px_12px_color-mix(in_oklab,var(--color-jade)_22%,transparent)] disabled:bg-line disabled:text-ink-soft disabled:shadow-none",
   white: "bg-white disabled:opacity-50",
   dark: "bg-ink text-white disabled:opacity-50",
   danger: "mt-1.5 bg-signal-soft text-signal disabled:opacity-50",
@@ -33,6 +33,12 @@ export const chip = (on: boolean, kind: "avatar" | "text" = "avatar") =>
 export const textInputBase =
   "min-h-[50px] rounded-[14px] border-[1.5px] border-line bg-white px-4 py-3 text-base focus:border-jade focus:outline-none focus:ring-[3px] focus:ring-jade/20 disabled:bg-mist disabled:text-ink-soft";
 export const textInput = `w-full ${textInputBase}`;
+
+export const currencySelect = cx(
+  "inline-flex min-h-11 min-w-48 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-sun-soft px-4 py-2",
+  "font-sans text-base font-semibold text-sun-ink outline-none",
+  "focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-jade",
+);
 
 export const scrollRow = "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1.5 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 

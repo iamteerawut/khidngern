@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faQrcode } from "@fortawesome/free-solid-svg-icons";
+import { faQrcode, faWallet } from "@fortawesome/free-solid-svg-icons";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { formatPromptPayId, parsePromptPayId } from "@/lib/promptpay";
@@ -22,9 +22,11 @@ interface Props {
   meId?: string | null;
   onSetMe?: (id: string | null) => void;
   readOnly?: boolean;
+  /** Opens the top-up sheet so the group fund can be started without a fund card on the trip home. */
+  onTopUp?: () => void;
 }
 
-export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, readOnly }: Props) {
+export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, readOnly, onTopUp }: Props) {
   const { t } = useI18n();
   const [name, setName] = useState("");
 
@@ -111,6 +113,11 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, read
         </div>
       ))}
       {!readOnly && <p className="mx-0.5 mt-1 text-meta text-ink-soft">{t.promptPayHint}</p>}
+      {onTopUp && (
+        <button type="button" className={`${button("white", { block: true })} mt-3`} onClick={onTopUp}>
+          <FontAwesomeIcon icon={faWallet} /> {t.topUp}
+        </button>
+      )}
     </Sheet>
   );
 }

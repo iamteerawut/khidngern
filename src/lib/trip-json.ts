@@ -1,7 +1,7 @@
 import { guestView, hashOwnerSecret } from "./access.ts";
 import { tripFileName } from "./filename.ts";
 import { migrateTripRates } from "./rates.ts";
-import type { CategoryId, Expense, FundEntry, Member, PayMethod, Payment, SplitMode, Trip } from "./types.ts";
+import type { CategoryId, Expense, FundEntry, Member, Payment, SplitMode, Trip } from "./types.ts";
 
 export const TRIP_JSON_FORMAT = "khidngern.trip";
 export const TRIP_JSON_VERSION = 1;
@@ -20,6 +20,37 @@ export function serializeTrip(trip: Trip, exportedAt = Date.now()): string {
   );
 }
 
+const utf8ToBase64 = (text: string) => {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+
+const base64ToUtf8 = (b64: string) => {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+};
+
+/** Chat-safe trip code: UTF-8 JSON as standard Base64. */
+export const encodeTripText = (json: string) => utf8ToBase64(json);
+
+/** Plain JSON, or Base64 of that JSON (whitespace in the code is ignored). */
+export function unwrapTripText(text: string): string {
+  const trimmed = text.replace(/^\uFEFF/, "").trim();
+  if (trimmed.startsWith("{")) return trimmed;
+  const compact = trimmed.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  try {
+    const decoded = base64ToUtf8(compact).trim();
+    if (decoded.startsWith("{")) return decoded;
+  } catch {
+    /* not base64 */
+  }
+  return trimmed;
+}
+
 export const tripBackupFileName = (tripName: string) => tripFileName("khidngern", tripName, "json");
 export const tripGuestFileName = (tripName: string) => tripFileName("khidngern-view", tripName, "json");
 
@@ -34,7 +65,6 @@ export async function serializeGuestTrip(trip: Trip, exportedAt = Date.now()): P
 
 const CATEGORIES = new Set<string>(["food", "drink", "travel", "stay", "shop", "fun", "other"]);
 const SPLIT_MODES = new Set<string>(["shares", "percent", "amount"]);
-const PAY_METHODS = new Set<string>(["cash", "card", "transfer"]);
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -80,7 +110,6 @@ function parseExpense(v: unknown): Expense | null {
   const weights = parseWeights(v.weights);
   if (v.weights !== undefined && weights === undefined) return null;
   if (weights) expense.weights = weights;
-  if (typeof v.method === "string" && PAY_METHODS.has(v.method)) expense.method = v.method as PayMethod;
   if (typeof v.place === "string") expense.place = v.place;
   return expense;
 }
@@ -144,7 +173,7 @@ function parseTrip(v: unknown): Trip | null {
 export function parseTripJson(text: string): ParseTripResult {
   let value: unknown;
   try {
-    value = JSON.parse(text.replace(/^\uFEFF/, ""));
+    value = JSON.parse(unwrapTripText(text));
   } catch {
     return { ok: false, error: "notJson" };
   }

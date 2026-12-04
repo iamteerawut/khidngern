@@ -1,6 +1,6 @@
 import { fromDateInput, toDateInput } from "./dates.ts";
 import { weightNumbers, type SplitChoice } from "./split.ts";
-import type { CategoryId, Expense, PayerId, PayMethod } from "./types.ts";
+import type { CategoryId, Expense, PayerId } from "./types.ts";
 
 /** What the expense form holds when "Save" is pressed. */
 export interface ExpenseFields {
@@ -17,7 +17,6 @@ export interface ExpenseFields {
   weights: Record<string, string>;
   /** yyyy-mm-dd */
   date: string;
-  method?: PayMethod;
 }
 
 /**
@@ -35,7 +34,6 @@ export function buildExpense(f: ExpenseFields, editing: Expense | null, newId: (
     thb: f.amount * f.rate,
     payer: f.payer,
     split: f.sharers,
-    method: f.method,
     ...(f.choice !== "equal" && { splitMode: f.choice, weights: weightNumbers(f.weights, f.sharers) }),
     ts: editing && f.date === toDateInput(editing.ts) ? editing.ts : fromDateInput(f.date),
   };

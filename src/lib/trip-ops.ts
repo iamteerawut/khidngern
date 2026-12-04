@@ -1,6 +1,6 @@
 import { COLORS } from "./constants.ts";
 import { expenseInRates, normalizeRates, seedRates, tripRate, withRates } from "./rates.ts";
-import type { Expense, FundEntry, Payment, Trip, TripDetails } from "./types.ts";
+import { FUND, type Expense, type FundEntry, type Payment, type Trip, type TripDetails } from "./types.ts";
 
 export { withRates } from "./rates.ts";
 
@@ -76,6 +76,10 @@ export const isMemberInUse = (trip: Trip, id: string) =>
   trip.payments.some((p) => p.from === id || p.to === id);
 
 export const withoutMember = (trip: Trip, id: string): Trip => ({ ...trip, members: trip.members.filter((m) => m.id !== id) });
+
+/** True once the group fund has a top-up or has paid a bill — the trip home shows the fund card then. */
+export const tripUsesFund = (trip: Trip) =>
+  trip.fund.length > 0 || trip.expenses.some((e) => e.payer === FUND);
 
 export const withTopup = (trip: Trip, entry: FundEntry): Trip => ({ ...trip, fund: [...trip.fund, entry] });
 export const withoutTopup = (trip: Trip, id: string): Trip => ({ ...trip, fund: trip.fund.filter((f) => f.id !== id) });

@@ -28,10 +28,10 @@ import { calcTrip, type Transfer } from "@/lib/calc";
 import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
 import { publishTrip } from "@/lib/remote";
-import { serializeGuestTrip, serializeTrip, tripBackupFileName, tripGuestFileName } from "@/lib/trip-json";
+import { encodeTripText, serializeTrip, tripBackupFileName } from "@/lib/trip-json";
 import { useMe } from "@/lib/me";
 import { useOfflineTripPages } from "@/lib/offline";
-import { withExpense, withoutExpense, withTripDetails } from "@/lib/trip-ops";
+import { tripUsesFund, withExpense, withoutExpense, withTripDetails } from "@/lib/trip-ops";
 import { useTrip, type TripApi } from "@/lib/use-trip";
 import type { Expense, Trip } from "@/lib/types";
 import { bottomBar, button, cx, iconButton, pageShell } from "@/lib/ui";
@@ -90,6 +90,17 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
     }
   };
 
+  const copyTripCode = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(encodeTripText(serializeTrip(trip)));
+      toast(t.tripCodeCopied);
+      close();
+    } catch {
+      toast(t.couldntCopyTripCode);
+    }
+  };
+
   const copyShareLink = async () => {
     const published = await publishTrip(trip);
     if (published !== "ok") return toast(t.couldntPublish);
@@ -128,13 +139,15 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
 
       <TripHero trip={trip} totals={c} />
       {!owned && (
-        <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-[#7a4d06]">
+        <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-sun-ink">
           <FontAwesomeIcon icon={faCircleInfo} />{t.guestNote}
         </p>
       )}
       {me.needsPrompt && <WhoAmI members={trip.members} onPick={me.setMe} onSkip={me.skip} />}
       {me.meId && <MyBalance trip={trip} meId={me.meId} canEdit={owned} onPay={setPaying} />}
-      <FundStrip fundLeft={c.fundLeft} canTopUp={owned && !closed} onTopUp={() => setModal({ kind: "topup" })} />
+      {tripUsesFund(trip) && (
+        <FundStrip fundLeft={c.fundLeft} canTopUp={owned && !closed} onTopUp={() => setModal({ kind: "topup" })} />
+      )}
       <PeopleStrip members={trip.members} meId={me.meId} canEdit={owned} onOpen={() => setModal({ kind: "members" })} />
       <RecentExpenses trip={trip} fresh={fresh} onEdit={edit} onSeeAll={() => setModal({ kind: "history" })} onAddPeople={() => setModal({ kind: "members" })} canEdit={owned} />
 
@@ -144,7 +157,18 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       </div>
 
       {paying && <PayQrSheet trip={trip} transfer={paying} update={update} toast={toast} canEdit={owned} onClose={() => setPaying(null)} />}
-      {modal?.kind === "members" && <MembersSheet trip={trip} update={update} toast={toast} onClose={close} meId={me.meId} onSetMe={me.setMe} readOnly={!owned} />}
+      {modal?.kind === "members" && (
+        <MembersSheet
+          trip={trip}
+          update={update}
+          toast={toast}
+          onClose={close}
+          meId={me.meId}
+          onSetMe={me.setMe}
+          readOnly={!owned}
+          onTopUp={owned && !closed ? () => setModal({ kind: "topup" }) : undefined}
+        />
+      )}
       {modal?.kind === "topup" && <TopupSheet trip={trip} update={update} toast={toast} onClose={close} />}
       {modal?.kind === "history" && <HistorySheet trip={trip} onClose={close} onEdit={edit} />}
       {modal?.kind === "expense" && owned && (
@@ -161,11 +185,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
             toast(t.backupSaved);
             close();
           }}
-          onExportGuest={async () => {
-            downloadText(tripGuestFileName(trip.name), await serializeGuestTrip(trip), "application/json");
-            toast(t.guestSaved);
-            close();
-          }}
+          onCopyTripCode={() => void copyTripCode()}
           onCopySecret={() => void copyOwnerCode()}
           onCopyShareLink={() => void copyShareLink()}
           onClaim={() => setModal({ kind: "claim" })}

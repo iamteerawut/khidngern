@@ -18,6 +18,7 @@ test("a new expense gets an id, the baht value and trimmed text", () => {
   assert.equal(e.ts, fromDateInput("2026-11-12", e.ts));
   assert.equal("splitMode" in e, false, "an equal split stores no mode");
   assert.equal("place" in e, false, "place is no longer stored from the form");
+  assert.equal("method" in e, false, "payment method is no longer stored");
 });
 
 test("editing clears a legacy place field", () => {

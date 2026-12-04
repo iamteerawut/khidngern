@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { expenseInRates, fetchMarketRates, migrateTripRates, normalizeRates, rateImpact, roundRate, seedRates, tripRate, withRates } from "./rates.ts";
-import type { Trip } from "./types.ts";
+import { expenseInRates, fetchMarketRates, migrateTripRates, normalizeRates, rateImpact, roundRate, seedRates, tripCurrencyOptions, tripRate, withRates } from "./rates.ts";
+import type { Expense, Trip } from "./types.ts";
 
 const trip = (over: Partial<Trip> = {}): Trip => ({
   id: "t", name: "T", status: "active", createdAt: 1, members: [], fund: [], payments: [], expenses: [],
@@ -13,6 +13,15 @@ test("seed rates always include THB at 1 and the built-in currencies", () => {
   assert.equal(r.THB, 1);
   assert.ok(r.CNY > 0);
   assert.ok(r.JPY > 0);
+});
+
+test("tripCurrencyOptions lists THB first, then the trip table, and keeps a missing current code", () => {
+  const listed = tripCurrencyOptions({ rates: { THB: 1, CNY: 5, JPY: 0.23 } });
+  assert.deepEqual(listed.map((c) => c.code), ["THB", "CNY", "JPY"]);
+  assert.equal(listed[1].rate, 5);
+  const extra = tripCurrencyOptions({ rates: { THB: 1 } }, "KRW");
+  assert.equal(extra.at(-1)?.code, "KRW");
+  assert.ok((extra.at(-1)?.rate ?? 0) > 0);
 });
 
 test("tripRate prefers the trip table, then the legacy default, then the seed", () => {
@@ -53,6 +62,16 @@ test("rateImpact summarises how totals would move", () => {
   assert.equal(impact.totalAfter, 780);
   assert.equal(impact.hasPayments, true);
   assert.deepEqual(impact.changed, [{ code: "CNY", from: 5, to: 5.2, count: 2 }]);
+});
+
+test("migrateTripRates drops a leftover payment method", () => {
+  const legacy = trip({
+    rates: { THB: 1 },
+    expenses: [{ id: "1", ts: 1, name: "", category: "food", amount: 10, currency: "THB", rate: 1, thb: 10, payer: "a", split: ["a"] }],
+  });
+  (legacy.expenses[0] as Expense & { method?: string }).method = "cash";
+  const migrated = migrateTripRates(legacy);
+  assert.equal("method" in migrated.expenses[0], false);
 });
 
 test("migrateTripRates builds a table from legacy per-expense rates and the trip default", () => {

@@ -21,7 +21,7 @@ test("starts with a byte-order mark so Excel reads Thai", () => {
 test("one header row, then one row per expense, oldest first", () => {
   const rows = parse(expensesCsv(trip([exp("2", { ts: 2000, name: "later" }), exp("1", { ts: 1000, name: "earlier" })]), en));
   assert.equal(rows.length, 3);
-  assert.match(rows[0], /^Date,Note,Category,Amount,Currency,Rate,THB,Paid by,Split between,Split type,Paid with,Place,Bow,Ink,Mart$/);
+  assert.match(rows[0], /^Date,Note,Category,Amount,Currency,Rate,THB,Paid by,Split between,Split type,Place,Bow,Ink,Mart$/);
   assert.match(rows[1], /earlier/); assert.match(rows[2], /later/);
 });
 
@@ -32,9 +32,9 @@ test("each person's column holds their part, and the parts add up to the total",
   assert.match(rows[1], /Percent/);
 });
 
-test("equal splits, the fund as payer, method, and place", () => {
-  const rows = parse(expensesCsv(trip([exp("1", { payer: "fund", method: "card", place: "Hai Di Lao" })]), en));
-  assert.match(rows[1], /,Group fund,Bow \+ Ink \+ Mart,Equally,Card,Hai Di Lao,100\.00,100\.00,100\.00$/);
+test("equal splits, the fund as payer, and place", () => {
+  const rows = parse(expensesCsv(trip([exp("1", { payer: "fund", place: "Hai Di Lao" })]), en));
+  assert.match(rows[1], /,Group fund,Bow \+ Ink \+ Mart,Equally,Hai Di Lao,100\.00,100\.00,100\.00$/);
 });
 
 test("commas, quotes and line breaks are quoted", () => {
@@ -56,9 +56,9 @@ test("the automatic category label is not exported as a note", () => {
 });
 
 test("it speaks Thai when asked", () => {
-  const rows = parse(expensesCsv(trip([exp("1", { name: "ร้านอาหาร", method: "cash" })]), th));
+  const rows = parse(expensesCsv(trip([exp("1", { name: "ร้านอาหาร" })]), th));
   assert.match(rows[0], /^วันที่,รายการ,หมวด,จำนวนเงิน/);
-  assert.match(rows[1], /ร้านอาหาร,อาหาร,300\.00,THB,1,300\.00,Bow,Bow \+ Ink \+ Mart,เท่ากัน,เงินสด/);
+  assert.match(rows[1], /ร้านอาหาร,อาหาร,300\.00,THB,1,300\.00,Bow,Bow \+ Ink \+ Mart,เท่ากัน/);
 });
 
 test("foreign currency keeps the original amount, the rate and the baht value", () => {

@@ -26,9 +26,9 @@ self.addEventListener("activate", (event) => {
 });
 
 const OFFLINE_PAGE = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Offline</title><body style="font-family:system-ui,sans-serif;background:#f2f2f7;color:#1c1c1e;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center">
-<main style="padding:24px"><h1 style="font-size:20px">You're offline</h1><p style="color:#636366">This page hasn't been saved on your phone yet.<br>Reconnect and try again.</p>
-<p><button onclick="location.reload()" style="font:inherit;font-weight:700;padding:12px 20px;border:0;border-radius:14px;background:#0e7d57;color:#fff">Try again</button></p></main></body></html>`;
+<title>Offline</title><body style="font-family:system-ui,sans-serif;background:#fff7ed;color:#1c1917;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center">
+<main style="padding:24px"><h1 style="font-size:20px">You're offline</h1><p style="color:#57534e">This page hasn't been saved on your phone yet.<br>Reconnect and try again.</p>
+<p><button onclick="location.reload()" style="font:inherit;font-weight:700;padding:12px 20px;border:0;border-radius:14px;background:#c2410c;color:#fff">Try again</button></p></main></body></html>`;
 
 async function cacheFirst(request) {
   const cache = await caches.open(STATIC);

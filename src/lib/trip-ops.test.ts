@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COLORS } from "./constants.ts";
-import { isMemberInUse, newestFirst, newTrip, renamedMember, withExpense, withMember, withoutExpense, withoutMember, withoutPayment, withoutTopup, withPayment, withPromptPayId, withTopup } from "./trip-ops.ts";
+import { isMemberInUse, newestFirst, newTrip, renamedMember, tripUsesFund, withExpense, withMember, withoutExpense, withoutMember, withoutPayment, withoutTopup, withPayment, withPromptPayId, withTopup } from "./trip-ops.ts";
 import type { Expense, Trip } from "./types.ts";
 
 const expense = (id: string, amount = 100): Expense => ({ id, ts: 1, name: "", category: "food", amount, currency: "THB", rate: 1, thb: amount, payer: "a", split: ["a"] });
@@ -68,6 +68,13 @@ test("a person can be removed only while nothing refers to them", () => {
   assert.equal(isMemberInUse(withExpense(withTwo, { ...expense("e"), payer: "fund", split: ["b"] }), "b"), true, "shares an expense");
   assert.equal(isMemberInUse(withTopup(withTwo, { id: "f", memberId: "a", amount: 1, ts: 1 }), "a"), true, "topped up the fund");
   assert.equal(isMemberInUse(withPayment(withTwo, { id: "p", from: "a", to: "b", amount: 1, ts: 1 }), "b"), true, "was paid back");
+});
+
+test("the group fund is unused until a top-up or a bill paid from it", () => {
+  assert.equal(tripUsesFund(withTwo), false);
+  assert.equal(tripUsesFund(withTopup(withTwo, { id: "f1", memberId: "a", amount: 500, ts: 1 })), true);
+  assert.equal(tripUsesFund(withExpense(withTwo, { ...expense("e"), payer: "fund", split: ["a"] })), true);
+  assert.equal(tripUsesFund(withExpense(withTwo, expense("e"))), false);
 });
 
 test("top-ups and payments are added and removed by id", () => {

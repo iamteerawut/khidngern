@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { guestView } from "./access.ts";
-import { parseTripJson, serializeGuestTrip, serializeTrip, tripBackupFileName, tripGuestFileName } from "./trip-json.ts";
+import { encodeTripText, parseTripJson, serializeGuestTrip, serializeTrip, tripBackupFileName, tripGuestFileName } from "./trip-json.ts";
 import { newTrip, withExpense, withMember, withPromptPayId } from "./trip-ops.ts";
 import type { Expense, Trip } from "./types.ts";
 
@@ -62,6 +62,33 @@ test("a leading byte-order mark does not break import", () => {
   assert.equal(parsed.ok, true);
   if (!parsed.ok) return;
   assert.equal(parsed.trip.id, "trip-1");
+});
+
+test("a trip code is base64 of the JSON and round-trips, including Thai names and wrapped lines", () => {
+  const original = { ...sample(), name: "ชิงเต่า Trip" };
+  const json = serializeTrip(original, 9);
+  const code = encodeTripText(json);
+  assert.equal(code.includes("{"), false);
+  assert.notEqual(code, json);
+  const parsed = parseTripJson(code);
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.trip.name, "ชิงเต่า Trip");
+  assert.deepEqual(parsed.trip, original);
+  const wrapped = `${code.slice(0, 48)}\n${code.slice(48)}`;
+  const fromWrap = parseTripJson(wrapped);
+  assert.equal(fromWrap.ok, true);
+  if (!fromWrap.ok) return;
+  assert.equal(fromWrap.trip.id, "trip-1");
+});
+
+test("a leftover payment method is dropped on import", () => {
+  const body = JSON.parse(serializeTrip(sample(), 1)) as { trip: { expenses: Array<Record<string, unknown>> } };
+  body.trip.expenses[0].method = "card";
+  const parsed = parseTripJson(JSON.stringify(body));
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal("method" in parsed.trip.expenses[0], false);
 });
 
 test("legacy single-rate trips are migrated on import", () => {

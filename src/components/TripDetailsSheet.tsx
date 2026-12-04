@@ -1,19 +1,18 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCalendarDay, faRotate } from "@fortawesome/free-solid-svg-icons";
+import { faRotate } from "@fortawesome/free-solid-svg-icons";
 import { useMemo, useState } from "react";
 import { CURRENCIES, getCurrency } from "@/lib/constants";
-import { toDateInput } from "@/lib/dates";
 import { baht } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { loadTripRates, normalizeRates, rateImpact, seedRates } from "@/lib/rates";
 import { formatRange } from "@/lib/trip-dates";
 import { useToast } from "@/lib/toast";
 import type { Trip, TripDetails } from "@/lib/types";
-import { button, chip, cx, fieldLabel, textInput, textInputBase } from "@/lib/ui";
+import { button, chip, cx, fieldLabel, textInput, textInputBase, textLink } from "@/lib/ui";
 import { ConfirmSheet } from "./ConfirmSheet";
-import { DatePickerSheet } from "./DatePickerSheet";
+import { DateField } from "./DatePicker";
 import { Sheet } from "./Sheet";
 
 interface Props {
@@ -70,9 +69,8 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
   const [ratesFetchedAt, setRatesFetchedAt] = useState(initial.ratesFetchedAt);
   const [ratesSource, setRatesSource] = useState<"market" | "fallback" | "trip">(initial.rates ? "trip" : "fallback");
   const [ratesLoading, setRatesLoading] = useState(false);
-  const [picking, setPicking] = useState<"start" | "end" | null>(null);
   const [confirmingRates, setConfirmingRates] = useState(false);
-  const [today] = useState(() => toDateInput(Date.now()));
+  const [endOpen, setEndOpen] = useState(0);
 
   const usedCurrencies = useMemo(() => {
     const used = new Set<string>();
@@ -179,32 +177,6 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
     onSubmit(details);
   };
 
-  if (picking === "start" || picking === "end") {
-    // Keep one picker mounted when moving start → end so the sheet doesn't slide up twice.
-    const value =
-      picking === "start"
-        ? (startDate ?? today)
-        : (endDate ?? startDate ?? today);
-    return (
-      <DatePickerSheet
-        title={picking === "start" ? t.startDate : t.endDate}
-        resetKey={picking}
-        value={value}
-        onPick={(d) => {
-          if (picking === "start") {
-            setStartDate(d);
-            if (creating) setPicking("end");
-            else setPicking(null);
-            return;
-          }
-          setEndDate(d);
-          setPicking(null);
-        }}
-        onClose={() => setPicking(null)}
-      />
-    );
-  }
-
   const impact = trip ? rateImpact(trip, parsedRates() ?? trip.rates ?? {}) : null;
   const confirmMessage = impact
     ? [
@@ -225,18 +197,20 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
     );
   }
 
+  const dateLocale = locale === "th" ? "th-TH" : "en-GB";
   const dateButton = (which: "start" | "end", value: string | undefined, label: string) => (
     <div className="flex-1">
       <div className={fieldLabel}>{label}</div>
-      <div className="flex items-stretch gap-1.5">
-        <button className={cx(textInputBase, "flex min-w-0 flex-1 items-center gap-2 px-3 text-left", value ? "font-medium" : "text-ink-soft")} onClick={() => setPicking(which)}>
-          <FontAwesomeIcon icon={faCalendarDay} className="text-ink-soft" />
-          <span className="truncate">{value ? formatRange(value, undefined, locale === "th" ? "th-TH" : "en-GB") : t.chooseDate}</span>
-        </button>
-        {!creating && value && (which === "end" || !endDate) && (
-          <button className="min-h-11 px-2 text-sm font-semibold text-jade-deep" onClick={() => (which === "start" ? setStartDate(undefined) : setEndDate(undefined))}>{t.clear}</button>
-        )}
-      </div>
+      <DateField
+        value={value ?? ""}
+        hint={which === "end" ? startDate : undefined}
+        onChange={which === "start" ? setStartDate : setEndDate}
+        display={value ? formatRange(value, undefined, dateLocale) : t.chooseDate}
+        aria-label={label}
+        className={cx(textInputBase, "flex min-w-0 w-full items-center gap-2 px-3 text-left", value ? "font-medium" : "text-ink-soft")}
+        openNonce={which === "end" ? endOpen : undefined}
+        onPicked={which === "start" && creating ? () => setEndOpen((n) => n + 1) : undefined}
+      />
     </div>
   );
 
@@ -256,6 +230,11 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
         {dateButton("start", startDate, t.startDate)}
         {(creating || startDate) && dateButton("end", endDate, t.endDate)}
       </div>
+      {!creating && (startDate || endDate) && (
+        <button type="button" className={`${textLink} mx-0.5 mt-1 text-sm`} onClick={() => { setStartDate(undefined); setEndDate(undefined); }}>
+          {t.clear}
+        </button>
+      )}
       {badRange && <p className="mx-0.5 mt-2 text-sm text-signal" role="alert">{t.endBeforeStart}</p>}
       {creating && datesMissing && !badRange && (
         <p className="mx-0.5 mt-2 text-meta text-ink-soft">{t.datesRequired}</p>

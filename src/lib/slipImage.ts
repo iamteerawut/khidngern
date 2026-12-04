@@ -1,19 +1,20 @@
-import { calcTrip, settle } from "./calc";
-import { localeTag } from "./dates";
-import { baht } from "./format";
+import { calcTrip } from "./calc.ts";
+import { CATEGORIES } from "./constants.ts";
+import { localeTag } from "./dates.ts";
+import { baht } from "./format.ts";
 import type { Locale } from "./i18n";
-import type { Dict } from "./i18n/en";
-import type { Trip } from "./types";
+import type { Dict } from "./i18n/en.ts";
+import { formatRange } from "./trip-dates.ts";
+import type { Trip } from "./types.ts";
 
 /** Everything the picture says, already formatted. */
 export interface SlipImageInput {
   tripName: string;
   dateLabel: string;
-  title: string;
-  rows: { from: string; to: string; amount: string }[];
+  wentWithLabel: string;
+  wentWith: string;
   emptyText: string;
-  paidTitle: string;
-  paid: { from: string; to: string; amount: string }[];
+  categories: { category: string; amount: string }[];
   totalLabel: string;
   total: string;
   brand: string;
@@ -22,15 +23,16 @@ export interface SlipImageInput {
 /** The slip as shown to the group: real names (not "You"), since the picture gets sent to other people. */
 export function slipImageInput(trip: Trip, locale: Locale, t: Dict): SlipImageInput {
   const c = calcTrip(trip);
-  const name = (id: string) => trip.members.find((m) => m.id === id)?.name ?? "?";
   return {
     tripName: trip.name,
-    dateLabel: new Date().toLocaleDateString(localeTag(locale), { day: "numeric", month: "short", year: "numeric" }),
-    title: t.settleUp,
-    rows: settle(trip.members, c.net).map((x) => ({ from: name(x.from), to: name(x.to), amount: baht(x.amount) })),
-    emptyText: trip.payments.length ? t.allSettled : t.nothingToSettle,
-    paidTitle: t.paidSection,
-    paid: trip.payments.slice().sort((a, b) => a.ts - b.ts).map((p) => ({ from: name(p.from), to: name(p.to), amount: baht(p.amount) })),
+    dateLabel: trip.startDate ? formatRange(trip.startDate, trip.endDate, localeTag(locale)) : "",
+    wentWithLabel: t.wentWith,
+    wentWith: trip.members.map((m) => m.name).join(", "),
+    emptyText: t.noItems,
+    categories: CATEGORIES.flatMap((k) => {
+      const amount = c.byCategory[k.id] ?? 0;
+      return amount > 0 ? [{ category: t.categories[k.id], amount: baht(amount) }] : [];
+    }),
     totalLabel: t.slipTotal,
     total: baht(c.total),
     brand: t.appName,
@@ -43,11 +45,16 @@ const SCALE = 3;
 const MARGIN = 16;
 const PAD = 22;
 const TOOTH = 8;
-const INK = "#1c1c1e";
-const SOFT = "#636366";
-const JADE = "#0e7d57";
+function token(name: string, fallback: string) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
 const PAPER = "#ffffff";
-const BG = "#f2f2f7";
+const ink = () => token("--color-ink", "#1c1917");
+const soft = () => token("--color-ink-soft", "#57534e");
+const mist = () => token("--color-mist", "#fff7ed");
+const line = () => token("--color-line", "#fed7aa");
 
 /** The font stacks the page is really using (next/font gives them generated names). */
 function pageFonts() {
@@ -71,24 +78,26 @@ function fit(ctx: Ctx, text: string, maxWidth: number) {
   return `${s}…`;
 }
 
-function arrow(ctx: Ctx, x: number, cy: number, color: string) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.8;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(x, cy);
-  ctx.lineTo(x + 13, cy);
-  ctx.moveTo(x + 8, cy - 4.5);
-  ctx.lineTo(x + 13, cy);
-  ctx.lineTo(x + 8, cy + 4.5);
-  ctx.stroke();
+function wrapNames(ctx: Ctx, text: string, maxWidth: number) {
+  const parts = text.split(", ");
+  const lines: string[] = [];
+  let cur = "";
+  for (const part of parts) {
+    const next = cur ? `${cur}, ${part}` : part;
+    if (!cur || ctx.measureText(next).width <= maxWidth) cur = next;
+    else {
+      lines.push(cur);
+      cur = part;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
 }
 
 function leader(ctx: Ctx, x1: number, x2: number, y: number) {
   if (x2 - x1 < 8) return;
   ctx.save();
-  ctx.strokeStyle = "#aeb9b4";
+  ctx.strokeStyle = line();
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
   ctx.setLineDash([0.1, 5]);
@@ -101,7 +110,7 @@ function leader(ctx: Ctx, x1: number, x2: number, y: number) {
 
 function dashed(ctx: Ctx, y: number) {
   ctx.save();
-  ctx.strokeStyle = "#b8c2bd";
+  ctx.strokeStyle = line();
   ctx.lineWidth = 1.5;
   ctx.setLineDash([5, 4]);
   ctx.beginPath();
@@ -118,137 +127,86 @@ function layout(ctx: Ctx, input: SlipImageInput, fonts: { sans: string; mono: st
   const inner = right - left;
   let y = paperTop + TOOTH + 22;
 
-  // header: trip name and date
   ctx.font = `400 12px ${fonts.mono}`;
   ctx.textBaseline = "alphabetic";
-  const dateW = ctx.measureText(input.dateLabel).width;
+  const dateW = input.dateLabel ? ctx.measureText(input.dateLabel).width : 0;
   if (paint) {
-    ctx.fillStyle = SOFT;
-    ctx.textAlign = "right";
-    ctx.fillText(input.dateLabel, right, y);
+    ctx.fillStyle = soft();
     ctx.textAlign = "left";
-    ctx.fillText(fit(ctx, input.tripName, inner - dateW - 12), left, y);
+    ctx.fillText(fit(ctx, input.tripName, input.dateLabel ? inner - dateW - 12 : inner), left, y);
+    if (input.dateLabel) {
+      ctx.textAlign = "right";
+      ctx.fillText(input.dateLabel, right, y);
+    }
   }
   y += 12;
   if (paint) dashed(ctx, y);
-  y += 30;
 
-  // title
-  ctx.font = `700 20px ${fonts.sans}`;
-  if (paint) {
-    ctx.fillStyle = INK;
-    ctx.textAlign = "left";
-    ctx.fillText(input.title, left, y);
-  }
-  y += 14;
-
-  const drawRow = (row: { from: string; to: string; amount: string }, opts: { soft?: boolean; check?: boolean }) => {
-    const nameFont = `${opts.soft ? 500 : 700} 16px ${fonts.sans}`;
-    const amtFont = `600 16px ${fonts.mono}`;
-    const indent = opts.check ? 26 : 0;
-    ctx.font = nameFont;
-    const wFrom = ctx.measureText(row.from).width;
-    const wTo = ctx.measureText(row.to).width;
-    ctx.font = amtFont;
-    const wAmt = ctx.measureText(row.amount).width;
-    const namesW = wFrom + 10 + 13 + 10 + wTo;
-    const oneLine = indent + namesW + 24 + wAmt <= inner;
-    const color = opts.soft ? SOFT : INK;
-
-    const names = (baseline: number) => {
-      if (!paint) return;
-      ctx.font = nameFont;
-      ctx.fillStyle = color;
-      ctx.textAlign = "left";
-      const room = (inner - indent - 36) / 2;
-      const from = fit(ctx, row.from, oneLine ? wFrom : room);
-      const to = fit(ctx, row.to, oneLine ? wTo : room);
-      let x = left + indent;
-      ctx.fillText(from, x, baseline);
-      x += ctx.measureText(from).width + 10;
-      arrow(ctx, x, baseline - 5, opts.soft ? SOFT : INK);
-      x += 13 + 10;
-      ctx.fillText(to, x, baseline);
-      if (opts.check) {
-        ctx.fillStyle = JADE;
-        ctx.beginPath();
-        ctx.arc(left + 9, baseline - 5, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 2;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(left + 5, baseline - 5);
-        ctx.lineTo(left + 8, baseline - 2);
-        ctx.lineTo(left + 13.5, baseline - 8);
-        ctx.stroke();
-      }
-    };
-    const amount = (baseline: number) => {
-      if (!paint) return;
-      ctx.font = amtFont;
-      ctx.fillStyle = color;
-      ctx.textAlign = "right";
-      ctx.fillText(row.amount, right, baseline);
-    };
-
-    y += 28;
-    if (oneLine) {
-      names(y);
-      amount(y);
-      if (paint) leader(ctx, left + indent + namesW + 10, right - wAmt - 10, y - 3);
-    } else {
-      names(y);
-      y += 26;
-      amount(y);
-      if (paint) leader(ctx, left + indent, right - wAmt - 10, y - 3);
-    }
-    y += 4;
-  };
-
-  if (input.rows.length === 0) {
-    y += 26;
-    ctx.font = `400 15px ${fonts.sans}`;
-    if (paint) {
-      ctx.fillStyle = SOFT;
-      ctx.textAlign = "left";
-      ctx.fillText(fit(ctx, input.emptyText, inner), left, y);
-    }
-    y += 6;
-  } else {
-    for (const r of input.rows) drawRow(r, {});
-  }
-
-  if (input.paid.length > 0) {
-    y += 18;
-    if (paint) dashed(ctx, y);
+  if (input.wentWith) {
     y += 24;
     ctx.font = `500 13px ${fonts.sans}`;
     if (paint) {
-      ctx.fillStyle = SOFT;
+      ctx.fillStyle = soft();
       ctx.textAlign = "left";
-      ctx.fillText(input.paidTitle, left, y);
+      ctx.fillText(input.wentWithLabel, left, y);
     }
-    y -= 8;
-    for (const r of input.paid) drawRow(r, { soft: true, check: true });
+    ctx.font = `700 16px ${fonts.sans}`;
+    const nameLines = wrapNames(ctx, input.wentWith, inner);
+    for (const line of nameLines) {
+      y += 22;
+      if (paint) {
+        ctx.fillStyle = ink();
+        ctx.textAlign = "left";
+        ctx.fillText(fit(ctx, line, inner), left, y);
+      }
+    }
   }
 
-  // total
-  y += 20;
+  y += 16;
+  if (paint) dashed(ctx, y);
+
+  if (input.categories.length === 0) {
+    y += 26;
+    ctx.font = `400 15px ${fonts.sans}`;
+    if (paint) {
+      ctx.fillStyle = soft();
+      ctx.textAlign = "left";
+      ctx.fillText(fit(ctx, input.emptyText, inner), left, y);
+    }
+  } else {
+    for (const row of input.categories) {
+      ctx.font = `500 15px ${fonts.sans}`;
+      const wCat = ctx.measureText(row.category).width;
+      ctx.font = `600 15px ${fonts.mono}`;
+      const wAmt = ctx.measureText(row.amount).width;
+      y += 26;
+      if (paint) {
+        ctx.font = `500 15px ${fonts.sans}`;
+        ctx.fillStyle = ink();
+        ctx.textAlign = "left";
+        ctx.fillText(fit(ctx, row.category, inner - wAmt - 16), left, y);
+        ctx.font = `600 15px ${fonts.mono}`;
+        ctx.textAlign = "right";
+        ctx.fillText(row.amount, right, y);
+        leader(ctx, left + Math.min(wCat, inner - wAmt - 16) + 8, right - wAmt - 8, y - 3);
+      }
+    }
+  }
+
+  y += 18;
   if (paint) dashed(ctx, y);
   y += 26;
   if (paint) {
     ctx.font = `400 13px ${fonts.sans}`;
-    ctx.fillStyle = SOFT;
+    ctx.fillStyle = soft();
     ctx.textAlign = "left";
     ctx.fillText(input.totalLabel, left, y);
     ctx.font = `600 15px ${fonts.mono}`;
-    ctx.fillStyle = INK;
+    ctx.fillStyle = ink();
     ctx.textAlign = "right";
     ctx.fillText(input.total, right, y);
   }
-  return y + 22 + TOOTH; // paper bottom
+  return y + 22 + TOOTH;
 }
 
 function paperPath(ctx: Ctx, top: number, bottom: number) {
@@ -270,13 +228,14 @@ function paperPath(ctx: Ctx, top: number, bottom: number) {
   ctx.closePath();
 }
 
-/** The settle-up slip as a PNG, ready to send in a chat. */
+/** The trip recap as a PNG, ready to send in a chat. */
 export async function renderSlipPng(input: SlipImageInput): Promise<Blob> {
   const fonts = pageFonts();
   await Promise.all([
-    document.fonts.load(`700 20px ${fonts.sans}`, "ฟกา฿Aa0"),
-    document.fonts.load(`500 16px ${fonts.sans}`, "ฟกา฿Aa0"),
-    document.fonts.load(`600 16px ${fonts.mono}`, "฿0123"),
+    document.fonts.load(`700 16px ${fonts.sans}`, "ฟกา฿Aa0"),
+    document.fonts.load(`500 15px ${fonts.sans}`, "ฟกา฿Aa0"),
+    document.fonts.load(`400 13px ${fonts.sans}`, "ฟกา฿Aa0"),
+    document.fonts.load(`600 15px ${fonts.mono}`, "฿0123"),
   ]);
 
   const paperTop = MARGIN;
@@ -290,7 +249,7 @@ export async function renderSlipPng(input: SlipImageInput): Promise<Blob> {
   const ctx = canvas.getContext("2d")!;
   ctx.scale(SCALE, SCALE);
 
-  ctx.fillStyle = BG;
+  ctx.fillStyle = mist();
   ctx.fillRect(0, 0, W, height);
 
   ctx.save();
@@ -305,7 +264,7 @@ export async function renderSlipPng(input: SlipImageInput): Promise<Blob> {
   layout(ctx, input, fonts, paperTop, true);
 
   ctx.font = `500 12px ${fonts.sans}`;
-  ctx.fillStyle = SOFT;
+  ctx.fillStyle = soft();
   ctx.textAlign = "center";
   ctx.fillText(input.brand, W / 2, paperBottom + 28);
 

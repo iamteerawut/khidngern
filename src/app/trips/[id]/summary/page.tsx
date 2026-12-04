@@ -5,12 +5,12 @@ import { faArrowLeft, faArrowUpFromBracket, faCircleInfo, faLock, faLockOpen } f
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { CategoryBreakdown } from "@/components/CategoryBreakdown";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { PageHeader } from "@/components/PageHeader";
 import { PayQrSheet } from "@/components/PayQrSheet";
 import { PersonCard } from "@/components/PersonCard";
 import { PersonSheet } from "@/components/PersonSheet";
+import { SettleSection } from "@/components/SettleSection";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Slip } from "@/components/Slip";
 import { TripUnavailable } from "@/components/TripUnavailable";
@@ -56,20 +56,19 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
       />
 
       {!owned && (
-        <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-[#7a4d06]">
+        <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-sun-ink">
           <FontAwesomeIcon icon={faCircleInfo} />{t.guestNote}
         </p>
       )}
-      <Slip
+      <Slip trip={trip} meId={me.meId} />
+      <SettleSection
         trip={trip}
         meId={me.meId}
-        total={c.total}
         transfers={settle(trip.members, c.net)}
         canEdit={owned}
         onPay={setPaying}
         onUndo={(paymentId) => update((tr) => withoutPayment(tr, paymentId))}
       />
-      <CategoryBreakdown byCategory={c.byCategory} total={c.total} />
 
       <div className={sectionHead}><span>{t.everyone}</span><span className={hint}>{t.tapForDetails}</span></div>
       {trip.members.map((m) => (
