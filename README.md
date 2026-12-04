@@ -12,6 +12,7 @@ Log shared expenses on a trip and see who owes whom. Thai and English UI. It run
 - Faster entry: remembers the last payer and split, reuses recent notes, can stay open to add several in a row
 - A printable **report** (save as PDF from the print dialog), a CSV export, and a **JSON trip backup** you can import back; a **view-only file** for guests (no owner code, no PromptPay IDs); the settle-up receipt as a picture to copy or save
 - **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code
+- **Share link** (optional Cloudflare Worker): publishes a view-only copy; opening the trip URL on another phone loads it
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome.
 
@@ -36,6 +37,8 @@ src/lib/rates.ts       trip exchange-rate table, market fetch (Frankfurter), mig
 src/lib/trip-ops.ts    every change to a trip as a pure function (add an expense, a person, a payment…)
 src/lib/expense-form.ts  turns the add-expense form into the stored expense
 src/lib/access.ts      owner secret, guest view (no PromptPay), claim, migrate
+src/lib/trip-api.ts    Worker GET/PUT for a view-only trip (D1 behind worker/index.ts)
+src/lib/remote.ts      app client for that API
 src/lib/trips-context  the trips on this device in React state; use-trip.ts is one trip by id
 src/lib/storage/       localStorage: the trips (trips.ts), the store helper (persistent.ts)
 src/lib/promptpay.ts   PromptPay QR payload and ID validation
@@ -50,8 +53,8 @@ Unit tests run on Node's built-in TypeScript support, so files under `src/lib` t
 
 ## Docs
 
-[Offline use and storage](docs/OFFLINE.md) · [PromptPay and payments](docs/PROMPTPAY.md)
+[Offline use and storage](docs/OFFLINE.md) · [PromptPay and payments](docs/PROMPTPAY.md) · [Share and sync](docs/SYNC.md)
 
 ## Deploy
 
-Push to GitHub and import the repo in Vercel. There is nothing to configure.
+The UI can still be imported in Vercel. Trip share/sync is a Cloudflare Worker + D1; see [Share and sync](docs/SYNC.md). Set `NEXT_PUBLIC_SYNC_URL` to the Worker origin when they are on different hosts.

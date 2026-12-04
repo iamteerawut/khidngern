@@ -27,6 +27,7 @@ import { isOwner } from "@/lib/access";
 import { calcTrip, type Transfer } from "@/lib/calc";
 import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
+import { publishTrip } from "@/lib/remote";
 import { serializeGuestTrip, serializeTrip, tripBackupFileName, tripGuestFileName } from "@/lib/trip-json";
 import { useMe } from "@/lib/me";
 import { useOfflineTripPages } from "@/lib/offline";
@@ -86,6 +87,20 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       close();
     } catch {
       setModal({ kind: "ownerCode" });
+    }
+  };
+
+  const copyShareLink = async () => {
+    const published = await publishTrip(trip);
+    if (published !== "ok") return toast(t.couldntPublish);
+    const url = `${location.origin}/trips/${trip.id}`;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(url);
+      toast(t.shareLinkCopied);
+      close();
+    } catch {
+      toast(t.couldntCopyLink);
     }
   };
 
@@ -152,6 +167,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
             close();
           }}
           onCopySecret={() => void copyOwnerCode()}
+          onCopyShareLink={() => void copyShareLink()}
           onClaim={() => setModal({ kind: "claim" })}
           onDelete={() => setModal({ kind: "confirmDelete" })}
         />
