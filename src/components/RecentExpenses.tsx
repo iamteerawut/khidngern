@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { useI18n } from "@/lib/i18n";
 import type { Expense, Trip } from "@/lib/types";
-import { button, sectionHead, textLink } from "@/lib/ui";
+import { button, sectionHead } from "@/lib/ui";
 import { ExpenseList } from "./ExpenseList";
 
 const SHOWN = 5;
@@ -28,10 +28,16 @@ export function RecentExpenses({ trip, fresh, onEdit, onSeeAll, onAddPeople, can
     <>
       <div className={sectionHead}>
         <span>{t.recent}</span>
-        {trip.expenses.length > SHOWN && <button className={textLink} onClick={onSeeAll}>{t.seeAll} ({trip.expenses.length})</button>}
       </div>
       {recent.length > 0 ? (
-        <ExpenseList trip={trip} expenses={recent} onEdit={onEdit} highlightId={fresh} />
+        <>
+          <ExpenseList trip={trip} expenses={recent} onEdit={onEdit} highlightId={fresh} />
+          {trip.expenses.length > SHOWN && (
+            <button type="button" className="mb-1 flex min-h-12 w-full items-center justify-center rounded-2xl bg-white font-semibold text-jade-deep" onClick={onSeeAll}>
+              {t.seeAll} ({trip.expenses.length})
+            </button>
+          )}
+        </>
       ) : trip.members.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-jade bg-white px-[18px] py-6 text-center">
           <b className="text-lg">{t.noPeopleTitle}</b>
