@@ -1,0 +1,2 @@
+﻿feature: create-trip
+entry point: New trip

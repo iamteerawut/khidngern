@@ -1,0 +1,8 @@
+H1 Khidngern
+BUTTON ไทย
+BUTTON EN
+BUTTON Install the app Open it like an app, even without signal.
+A Harbor weekend 6 Dec 2026 0 people ฿0.00
+BUTTON Import trip
+BUTTON New trip
+DIV
