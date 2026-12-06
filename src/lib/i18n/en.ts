@@ -108,14 +108,11 @@ export const en = {
   reportOpen: "Report and export",
   reportTitle: "Trip report",
   printPdf: "Print or save as PDF",
-  downloadCsv: "Download spreadsheet (CSV)",
   downloadBackup: "Download trip backup (JSON)",
   backupSaved: "Backup downloaded",
   copyTripCode: "Copy trip code",
   tripCodeCopied: "Trip code copied",
   couldntCopyTripCode: "Couldn't copy the trip code.",
-  downloadGuest: "Download view-only file",
-  guestSaved: "View-only file downloaded",
   viewOnly: "View only",
   guestNote: "View only. You need the owner code to edit or mark paid.",
   guestReadOnly: "View only — you can't edit this trip.",
@@ -257,7 +254,6 @@ export const en = {
   byCategory: "By category",
   noItems: "No expenses yet",
   everyone: "Per person",
-  tapForDetails: "Tap for details",
   paidSoFar: "Paid",
   theirShare: "Share",
   getsBack: (a: string) => `Gets back ${a}`,
@@ -266,9 +262,6 @@ export const en = {
   closeTrip: "Close trip & lock totals",
   reopenTrip: "Reopen trip",
   confirmClose: "Close this trip and lock the totals? You can reopen it later.",
-  noPersonItems: "No expenses",
-  itemShare: (n: number) => `split ${n}`,
-  fromAmount: (amount: string, code: string, rate: number) => `${amount} ${code} at ${rate}`,
 
 };
 

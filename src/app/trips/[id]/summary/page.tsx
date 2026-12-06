@@ -9,7 +9,6 @@ import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { PageHeader } from "@/components/PageHeader";
 import { PayQrSheet } from "@/components/PayQrSheet";
 import { PersonCard } from "@/components/PersonCard";
-import { PersonSheet } from "@/components/PersonSheet";
 import { SettleSection } from "@/components/SettleSection";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Slip } from "@/components/Slip";
@@ -23,8 +22,8 @@ import { useOfflineTripPages } from "@/lib/offline";
 import { renderSlipPng, slipImageInput } from "@/lib/slipImage";
 import { withoutPayment } from "@/lib/trip-ops";
 import { useTrip, type TripApi } from "@/lib/use-trip";
-import type { Member, Trip } from "@/lib/types";
-import { bottomBar, button, hint, iconButton, pageShell, sectionHead } from "@/lib/ui";
+import type { Trip } from "@/lib/types";
+import { bottomBar, button, iconButton, pageShell, sectionHead } from "@/lib/ui";
 
 export default function SummaryPage() {
   const { id } = useParams<{ id: string }>();
@@ -37,7 +36,6 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
   const { update, toast } = api;
   const { t, locale } = useI18n();
   const me = useMe(id, trip.members);
-  const [person, setPerson] = useState<Member | null>(null);
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [paying, setPaying] = useState<Transfer | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -70,9 +68,9 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
         onUndo={(paymentId) => update((tr) => withoutPayment(tr, paymentId))}
       />
 
-      <div className={sectionHead}><span>{t.everyone}</span><span className={hint}>{t.tapForDetails}</span></div>
+      <div className={sectionHead}><span>{t.everyone}</span></div>
       {trip.members.map((m) => (
-        <PersonCard key={m.id} member={m} isMe={m.id === me.meId} net={c.net[m.id]} paid={c.paid[m.id]} share={c.share[m.id]} onOpen={() => setPerson(m)} />
+        <PersonCard key={m.id} member={m} isMe={m.id === me.meId} net={c.net[m.id]} paid={c.paid[m.id]} share={c.share[m.id]} />
       ))}
 
       {owned && (
@@ -103,7 +101,6 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
           onConfirm={() => { update((tr) => ({ ...tr, status: "closed" })); setConfirmingClose(false); }}
         />
       )}
-      {person && <PersonSheet trip={trip} member={person} onClose={() => setPerson(null)} />}
     </main>
   );
 }

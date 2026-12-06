@@ -13,16 +13,15 @@ interface Props {
   net: number;
   paid: number;
   share: number;
-  onOpen: () => void;
 }
 
 const badge = "shrink-0 rounded-xl px-3 py-[7px] text-sm font-semibold";
 
-/** One person's position: what they paid, their share, and whether they get back or owe. */
-export function PersonCard({ member, isMe, net, paid, share, onOpen }: Props) {
+/** One person's totals: what they paid, their share, and whether they get back or owe. */
+export function PersonCard({ member, isMe, net, paid, share }: Props) {
   const { t } = useI18n();
   return (
-    <button className={cx(card, "text-left")} onClick={onOpen}>
+    <div className={card}>
       <div className="mb-3.5 flex items-center gap-3">
         <Avatar member={member} large />
         <span className={`${ellipsis} min-w-0 flex-1 text-lg font-bold`}>
@@ -40,6 +39,6 @@ export function PersonCard({ member, isMe, net, paid, share, onOpen }: Props) {
           </div>
         ))}
       </div>
-    </button>
+    </div>
   );
 }

@@ -10,7 +10,7 @@ Log shared expenses on a trip and see who owes whom. Thai and English UI. It run
 - **Offline and installable (PWA):** works with no signal, including creating a new trip
 - "Who am I": pick yourself once per trip to see what *you* owe and pay in one tap
 - Faster entry: remembers the last payer and split, reuses recent notes, can stay open to add several in a row
-- A printable **report** (save as PDF from the print dialog), a CSV export, and a **JSON trip backup** you can import back; a **view-only file** for guests (no owner code, no PromptPay IDs); the settle-up receipt as a picture to copy or save
+- A printable **report** (save as PDF from the print dialog) and a **JSON trip backup** you can import back; the settle-up receipt as a picture to copy or save
 - **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code
 - **Share link** (optional Cloudflare Worker): publishes a view-only copy; opening the trip URL on another phone loads it
 
