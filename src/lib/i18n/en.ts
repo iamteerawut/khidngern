@@ -203,10 +203,10 @@ export const en = {
   rateHint: "Use the rate from your exchange slip or app.",
   invalidRate: "Enter a rate above 0",
   paidBy: (name: string) => `${name} paid`,
-  /** Someone else is on this bill. One name, or the first name and how many more. */
+  /** Shown only when the payer covered one other person and is not on the bill. */
   paidFor: (name: string) => `for ${name}`,
-  paidForMore: (name: string, extra: number) => `for ${name} +${extra}`,
-  splitAmong: (n: number) => `split ${n}`,
+  /** How many people share a bill of more than one person. */
+  splitAmong: (n: number) => `split with ${n} ${n === 1 ? "person" : "people"}`,
   paidBack: "Already paid back",
   paidBackHint: "Settled already, so it stays out of who owes whom.",
   paidBackDate: "Set the day this was actually paid.",
