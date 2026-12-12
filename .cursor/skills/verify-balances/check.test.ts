@@ -6,7 +6,7 @@ import type { Expense, FundEntry, Member, Payment, Trip } from "../../../src/lib
 
 /**
  * Coverage: src/lib/calc.ts calcTrip and settle, src/lib/split.ts expenseShares.
- * Sync commit: 9d3d2b991f9bc35e257f19eee706410ad98e1435
+ * Sync commit: 636b708d715d043f00ad555ec58447cf0f79b671
  * Those three functions matched that commit when this check last passed.
  * Move the sync commit only after confirming the check still describes them.
  *
