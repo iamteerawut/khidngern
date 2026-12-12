@@ -5,6 +5,8 @@ interface Props {
   lead?: ReactNode;
   title: string;
   sub?: string;
+  /** Short status, such as who else this expense was paid for. */
+  pill?: string;
   amount: string;
   amountSub?: string;
   /** Green amount, for money coming in. */
@@ -19,14 +21,19 @@ interface Props {
 }
 
 /** One line of a grouped list: optional icon, title and detail on the left, amount on the right. */
-export function ListRow({ lead, title, sub, amount, amountSub, positive, flash, onClick, trailing, expenseId }: Props) {
+export function ListRow({ lead, title, sub, pill, amount, amountSub, positive, flash, onClick, trailing, expenseId }: Props) {
   const className = cx(row, flash && "animate-flash");
   const body = (
     <>
       {lead}
       <span className="flex min-w-0 flex-1 flex-col">
         <b className={`${ellipsis} font-semibold`}>{title}</b>
-        {sub && <small className="text-meta text-ink-soft">{sub}</small>}
+        {(sub || pill) && (
+          <small className="flex min-w-0 items-center gap-1.5 text-meta text-ink-soft">
+            {sub && <span className={ellipsis}>{sub}</span>}
+            {pill && <span className={`${ellipsis} max-w-36 shrink rounded-full bg-jade-soft px-2 py-0.5 font-semibold text-jade-deep`}>{pill}</span>}
+          </small>
+        )}
       </span>
       <span className="flex shrink-0 flex-col text-right">
         <b className={cx("font-semibold", positive && "text-jade-deep")}>{amount}</b>

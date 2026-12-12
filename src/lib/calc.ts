@@ -27,6 +27,8 @@ export function calcTrip(t: Trip): TripTotals {
   for (const e of t.expenses) {
     total += e.thb;
     byCategory[e.category] = (byCategory[e.category] ?? 0) + e.thb;
+    // Paid back before the trip: keep it in the total, leave it out of who owes whom.
+    if (e.paidBack) continue;
     if (e.payer === FUND) fundOut += e.thb;
     else paid[e.payer] = (paid[e.payer] ?? 0) + e.thb;
     for (const [id, part] of Object.entries(expenseShares(e))) share[id] = (share[id] ?? 0) + part;

@@ -116,6 +116,8 @@ export const en = {
   viewOnly: "View only",
   guestNote: "View only. You need the owner code to edit or mark paid.",
   guestReadOnly: "View only — you can't edit this trip.",
+  menuShare: "Share with the group",
+  menuBackup: "Backup this phone",
   copyShareLink: "Copy view-only link",
   shareLinkCopied: "Share link copied",
   couldntPublish: "Couldn't publish this trip. Try again when you're online.",
@@ -201,7 +203,15 @@ export const en = {
   rateHint: "Use the rate from your exchange slip or app.",
   invalidRate: "Enter a rate above 0",
   paidBy: (name: string) => `${name} paid`,
+  /** Someone else is on this bill. One name, or the first name and how many more. */
+  paidFor: (name: string) => `for ${name}`,
+  paidForMore: (name: string, extra: number) => `for ${name} +${extra}`,
   splitAmong: (n: number) => `split ${n}`,
+  paidBack: "Already paid back",
+  paidBackHint: "Settled already, so it stays out of who owes whom.",
+  paidBackDate: "Set the day this was actually paid.",
+  paidBackShort: "paid back",
+  splitUneven: "Split unevenly",
 
   historyTitle: (n: number) => `All expenses (${n})`,
 
@@ -250,6 +260,7 @@ export const en = {
   settleUp: "Settle up",
   pays: "pays",
   nothingToSettle: "All even. No transfers needed.",
+  receipt: "Receipt",
   slipTotal: "Trip total",
   byCategory: "By category",
   noItems: "No expenses yet",

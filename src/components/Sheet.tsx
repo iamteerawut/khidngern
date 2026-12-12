@@ -12,6 +12,8 @@ interface Props {
   children: ReactNode;
   /** Pinned to the bottom of the sheet, e.g. the primary action. */
   footer?: ReactNode;
+  /** Pinned above the footer, outside the scrolling body. */
+  dock?: ReactNode;
   /** Wider on tablets and landscape phones, for sheets that lay out in two columns. */
   wide?: boolean;
   /** Change this number to scroll the sheet back to the top (e.g. after "save and add another"). */
@@ -24,7 +26,7 @@ const EXIT_MS = 200;
 const DISMISS_DISTANCE = 100; // px dragged down to dismiss
 const DISMISS_SPEED = 0.6; // px/ms flick
 
-export function Sheet({ title, onClose, children, footer, wide, topSignal, covered }: Props) {
+export function Sheet({ title, onClose, children, footer, dock, wide, topSignal, covered }: Props) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -79,7 +81,8 @@ export function Sheet({ title, onClose, children, footer, wide, topSignal, cover
       <div
         className={cx(
           // A bottom sheet on phones; a centred dialog from tablet width up.
-          "fixed inset-x-0 bottom-0 z-11 mx-auto flex max-h-[94dvh] max-w-[520px] animate-sheet-up flex-col rounded-t-3xl bg-mist outline-none",
+          // Header and footer stay put so the body can use the rest of the phone.
+          "fixed inset-x-0 bottom-0 z-11 mx-auto flex max-h-[94dvh] max-w-[520px] animate-sheet-up flex-col overflow-hidden rounded-t-3xl bg-mist outline-none @container/sheet",
           "md:inset-y-0 md:my-auto md:h-fit md:max-h-[90dvh] md:rounded-3xl",
           wide ? "md:max-w-[720px]" : "md:max-w-[520px]",
           covered && "invisible",
@@ -96,17 +99,16 @@ export function Sheet({ title, onClose, children, footer, wide, topSignal, cover
         ref={ref}
         tabIndex={-1}
       >
-        <div ref={scroller} className="overflow-y-auto overscroll-contain px-4 pb-4">
-          <div className="cursor-grab touch-none pb-2 pt-2.5 [@media(max-height:500px)]:pb-0 [@media(max-height:500px)]:pt-1.5" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-            <div className="mx-auto h-[5px] w-11 rounded-full bg-[#c6cfcb]" />
-          </div>
-          <div className="mb-3.5 flex items-center [@media(max-height:500px)]:mb-1">
-            <h2 id={titleId} className="flex-1 text-xl font-bold">{title}</h2>
-            <button className={iconButton} onClick={dismiss} aria-label={t.close}><FontAwesomeIcon icon={faXmark} /></button>
-          </div>
-          {children}
+        <div className="shrink-0 cursor-grab touch-none px-4 pb-1 pt-2.5 [@media(max-height:500px)]:pb-0 [@media(max-height:500px)]:pt-1.5" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <div className="mx-auto h-[5px] w-11 rounded-full bg-[#c6cfcb]" />
         </div>
-        {footer && <div className="border-t border-line bg-mist px-4 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3">{footer}</div>}
+        <div className="mb-2 flex shrink-0 items-center px-4 [@media(max-height:500px)]:mb-1">
+          <h2 id={titleId} className="flex-1 text-xl font-bold">{title}</h2>
+          <button className={iconButton} onClick={dismiss} aria-label={t.close}><FontAwesomeIcon icon={faXmark} /></button>
+        </div>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">{children}</div>
+        {dock && <div className="shrink-0 bg-mist px-4 pb-1 pt-1">{dock}</div>}
+        {footer && <div className="shrink-0 border-t border-line bg-mist px-4 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3">{footer}</div>}
       </div>
     </>
   );

@@ -111,6 +111,7 @@ function parseExpense(v: unknown): Expense | null {
   if (v.weights !== undefined && weights === undefined) return null;
   if (weights) expense.weights = weights;
   if (typeof v.place === "string") expense.place = v.place;
+  if (v.paidBack === true) expense.paidBack = true;
   return expense;
 }
 

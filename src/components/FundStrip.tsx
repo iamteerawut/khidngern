@@ -18,7 +18,7 @@ export function FundStrip({ fundLeft, canTopUp, onTopUp }: { fundLeft: number; c
           <div className={cx("text-2xl font-bold", fundLeft < 0 && "text-signal")}>{baht(fundLeft)}</div>
         </div>
         {canTopUp && (
-          <button className="rounded-xl bg-mist px-4 py-[11px] font-semibold text-jade-deep" onClick={onTopUp}>
+          <button className="min-h-11 rounded-xl bg-mist px-4 font-semibold text-jade-deep" onClick={onTopUp}>
             <FontAwesomeIcon icon={faPlus} className="mr-1.5 text-xs" />{t.topUp}
           </button>
         )}

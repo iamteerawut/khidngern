@@ -141,13 +141,13 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         right={<button className={iconButton} onClick={() => setModal({ kind: "menu" })} aria-label={t.options}><FontAwesomeIcon icon={faEllipsis} /></button>}
       />
 
-      <TripHero trip={trip} totals={c} />
+      <TripHero trip={trip} totals={c} meId={me.meId} />
       {!owned && (
         <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-sun-ink">
           <FontAwesomeIcon icon={faCircleInfo} />{t.guestNote}
         </p>
       )}
-      {me.needsPrompt && <WhoAmI members={trip.members} onPick={me.setMe} onSkip={me.skip} />}
+      {me.needsPrompt && !modal && <WhoAmI members={trip.members} onPick={me.setMe} onSkip={me.skip} />}
       {me.meId && <MyBalance trip={trip} meId={me.meId} canEdit={owned} onPay={setPaying} />}
       {tripUsesFund(trip) && (
         <FundStrip fundLeft={c.fundLeft} canTopUp={owned && !closed} onTopUp={() => setModal({ kind: "topup" })} />

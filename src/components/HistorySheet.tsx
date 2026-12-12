@@ -29,7 +29,7 @@ export function HistorySheet({ trip, onEdit, onClose, covered, highlightId }: { 
 
   const name = (id?: string) => trip.members.find((m) => m.id === id)?.name ?? "";
   const describe = (e: Expense) =>
-    [expenseName(e, t), t.categories[e.category], e.place, e.payer === "fund" ? t.fund : name(e.payer), e.amount, e.thb.toFixed(2), baht(e.thb)].filter(Boolean).join(" ");
+    [expenseName(e, t), t.categories[e.category], e.place, e.paidBack ? t.paidBackShort : undefined, e.payer === "fund" ? t.fund : name(e.payer), ...e.split.map((id) => name(id)), e.amount, e.thb.toFixed(2), baht(e.thb)].filter(Boolean).join(" ");
 
   const shown = filterExpenses(trip.expenses, { query, category, memberId }, describe);
   const filtering = query.trim() !== "" || !!category || !!memberId;

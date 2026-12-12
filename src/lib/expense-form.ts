@@ -17,6 +17,8 @@ export interface ExpenseFields {
   weights: Record<string, string>;
   /** yyyy-mm-dd */
   date: string;
+  /** Already settled outside the trip. Omitted from the stored expense when false. */
+  paidBack: boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ export function buildExpense(f: ExpenseFields, editing: Expense | null, newId: (
     payer: f.payer,
     split: f.sharers,
     ...(f.choice !== "equal" && { splitMode: f.choice, weights: weightNumbers(f.weights, f.sharers) }),
+    ...(f.paidBack && { paidBack: true as const }),
     ts: editing && f.date === toDateInput(editing.ts) ? editing.ts : fromDateInput(f.date),
   };
 }

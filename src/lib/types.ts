@@ -37,6 +37,8 @@ export interface Expense {
   weights?: Record<string, number>;
   /** @deprecated Prefer putting where/what in `name`. Kept for older trips. */
   place?: string;
+  /** Already settled outside the trip. Counts in the total, not in who owes whom. Stored only when true. */
+  paidBack?: true;
 }
 
 /** A transfer someone made to settle up: it counts toward both people's balance. */

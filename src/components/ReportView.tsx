@@ -111,7 +111,7 @@ export function ReportView({ trip }: { trip: Trip }) {
                   <td className={`${td} whitespace-nowrap`}>{toDateInput(e.ts)}</td>
                   <td className={td}>
                     <span className="font-medium">{expenseName(e, t)}</span>
-                    <span className="block text-meta text-ink-soft">{[t.categories[e.category], e.place, e.currency !== "THB" ? `${e.amount.toFixed(2)} ${e.currency}` : undefined].filter(Boolean).join(" · ")}</span>
+                    <span className="block text-meta text-ink-soft">{[t.categories[e.category], e.place, e.paidBack ? t.paidBackShort : undefined, e.currency !== "THB" ? `${e.amount.toFixed(2)} ${e.currency}` : undefined].filter(Boolean).join(" · ")}</span>
                   </td>
                   <td className={td}>{name(e.payer)}</td>
                   <td className={td}>{e.splitMode ? t.splitCustom : e.split.map(name).join(", ")}</td>

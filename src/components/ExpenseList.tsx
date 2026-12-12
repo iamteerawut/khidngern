@@ -20,13 +20,16 @@ export function ExpenseList({ trip, expenses, onEdit, highlightId }: { trip: Tri
           <h3 className="mx-0.5 mb-2 text-meta font-medium text-ink-soft">{dayLabel(g.ts, locale, t)}{dayNumber(g.ts, trip.startDate) && ` · ${t.dayN(dayNumber(g.ts, trip.startDate)!)}`}</h3>
           <div className={rows}>
             {g.items.map((e) => {
-              const splitLabel = e.split.length < 2 ? "" : e.splitMode ? t.splitCustom : t.splitAmong(e.split.length);
+              const others = trip.members.filter((m) => m.id !== e.payer && e.split.includes(m.id));
+              const paidFor = others.length === 0 ? undefined : others.length === 1 ? t.paidFor(others[0].name) : t.paidForMore(others[0].name, others.length - 1);
+              const splitLabel = e.paidBack ? t.paidBackShort : e.splitMode ? t.splitCustom : "";
               return (
                 <ListRow
                   key={e.id}
                   lead={<CategoryIcon category={getCategory(e.category)} tile />}
                   title={expenseName(e, t)}
                   sub={[t.paidBy(payerName(e)), splitLabel].filter(Boolean).join(" · ")}
+                  pill={paidFor}
                   amount={baht(e.thb)}
                   amountSub={e.currency !== "THB" ? `${fmt(e.amount)} ${e.currency}` : undefined}
                   flash={e.id === highlightId}

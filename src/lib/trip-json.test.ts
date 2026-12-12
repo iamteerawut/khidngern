@@ -47,6 +47,18 @@ test("serializeTrip writes a versioned envelope around the trip", () => {
   assert.ok(json.includes("\n"), "pretty-printed so a human can read the backup");
 });
 
+test("an expense already paid back round-trips, and a false flag is not invented", () => {
+  const original = { ...sample(), expenses: [expense({ paidBack: true })] };
+  const parsed = parseTripJson(serializeTrip(original, 9));
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.trip.expenses[0].paidBack, true);
+  const plain = parseTripJson(serializeTrip(sample(), 9));
+  assert.equal(plain.ok, true);
+  if (!plain.ok) return;
+  assert.equal("paidBack" in plain.trip.expenses[0], false);
+});
+
 test("a trip round-trips through JSON with the same people, expenses and rates", () => {
   const original = sample();
   const parsed = parseTripJson(serializeTrip(original, 9));

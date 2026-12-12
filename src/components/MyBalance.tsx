@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCircleCheck, faQrcode } from "@fortawesome/free-solid-svg-icons";
+import { faQrcode } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { calcTrip, settle, type Transfer } from "@/lib/calc";
 import { baht } from "@/lib/format";
@@ -17,30 +17,17 @@ export function MyBalance({ trip, meId, canEdit, onPay }: { trip: Trip; meId: st
   const { t } = useI18n();
   if (trip.expenses.length === 0 && trip.payments.length === 0) return null;
 
-  const c = calcTrip(trip);
-  const net = c.net[meId] ?? 0;
-  const mine = settle(trip.members, c.net).filter((x) => x.from === meId || x.to === meId);
+  const mine = settle(trip.members, calcTrip(trip).net).filter((x) => x.from === meId || x.to === meId);
+  if (mine.length === 0) return null;
   const name = (id: string) => displayName(trip.members.find((m) => m.id === id), meId, t);
-  const even = Math.abs(net) < 0.005;
 
   return (
-    <section className={cx(card, "!mb-3")} aria-label={t.yourBalance}>
+    <section className={cx(card, "!mb-3")} aria-label={t.settleUp}>
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-sm text-ink-soft">{t.yourBalance}</div>
-          {even ? (
-            <div className="flex items-center gap-2 text-lg font-bold text-jade-deep"><FontAwesomeIcon icon={faCircleCheck} />{t.youAreEven}</div>
-          ) : (
-            <div className={cx("text-xl font-bold", net > 0 ? "text-jade-deep" : "text-signal")}>
-              {net > 0 ? t.youGetBack(baht(net)) : t.youOwe(baht(-net))}
-            </div>
-          )}
-        </div>
-        {mine.length > MAX_ROWS && <Link href={`/trips/${trip.id}/summary`} className={textLink}>{t.settleUp}</Link>}
+        <div className="text-sm text-ink-soft">{t.settleUp}</div>
+        {mine.length > MAX_ROWS && <Link href={`/trips/${trip.id}/summary`} className={textLink}>{t.summary}</Link>}
       </div>
-
-      {mine.length > 0 && (
-        <div className="mt-2 divide-y divide-line">
+      <div className="divide-y divide-line">
           {mine.slice(0, MAX_ROWS).map((x) => (
             <div className="flex items-center gap-3 py-2" key={x.from + x.to}>
               <span className="min-w-0 flex-1 truncate">
@@ -54,8 +41,7 @@ export function MyBalance({ trip, meId, canEdit, onPay }: { trip: Trip; meId: st
               )}
             </div>
           ))}
-        </div>
-      )}
+      </div>
     </section>
   );
 }

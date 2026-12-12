@@ -35,7 +35,7 @@ Node 24 runs the TypeScript the same way as `npm test`. No extra install. The ru
 The property, in the code's words:
 
 - `expenseShares` parts add up to the expense's `thb`.
-- `calcTrip` nets add up to zero. Positive means that person is owed. Negative means they owe. Recorded payments and leftover fund cash are already inside those nets.
+- `calcTrip` nets add up to zero. Positive means that person is owed. Negative means they owe. Recorded payments and leftover fund cash are already inside those nets. An expense with `paidBack: true` is in `total` and `byCategory` only. It is not in `paid`, `share`, `fundOut`, or `net`.
 - `settle` turns those nets into transfers. Applying a transfer (add the amount to `from`, subtract it from `to`, which is what a recorded payment does in `calcTrip`) leaves every person within 2 satang of zero, and the amounts moved match what was owed.
 
 A failure is a real bug when the inputs are a trip the app can store: members `a` `b` `c`, expenses with `thb`, `payer`, and `split`, optional `splitMode: "shares"`, optional fund top-up, optional payment. Read the assertion, then open `calcTrip` or `settle` at the step it names. Do not loosen the tolerance or drop the case to make the command pass.

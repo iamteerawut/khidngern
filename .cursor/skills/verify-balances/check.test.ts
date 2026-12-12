@@ -13,8 +13,10 @@ import type { Expense, FundEntry, Member, Payment, Trip } from "../../../src/lib
  * Bound: 3 members; nets on a 0.5 baht grid from -20 to 20 that sum to 0;
  * trips with 0–2 expenses of 30 or 100 baht, equal or 2:1 shares, an optional
  * 60 baht fund top-up, an optional fund-paid expense, and an optional 10 baht
- * recorded payment. Not every real trip. Rates other than THB, more than
- * 3 members, and more than 2 expenses are outside this check.
+ * recorded payment. A paid-back expense is covered by its own test: it stays
+ * in the total and out of paid, share, and the fund. Not every real trip.
+ * Rates other than THB, more than 3 members, and more than 2 expenses are
+ * outside this check.
  */
 
 const members: Member[] = [
@@ -154,6 +156,19 @@ test("a settle that records no transfers fails the same grid", () => {
   const net = { a: 100, b: -50, c: -50 };
   const gap = settlementGap(net, settleWithoutTransfers(members, net));
   assert.ok(gap, "the broken settle was expected to leave a balance");
+});
+
+test("a paid-back expense stays in the total and out of who owes whom", () => {
+  const ticket = { ...expense(1, "a", 900, ["a", "b", "c"], false), category: "travel" as const, paidBack: true as const };
+  const dinner = expense(2, "a", 300, ["a", "b", "c"], false);
+  const t = trip([ticket, dinner]);
+  const totals = calcTrip(t);
+  assert.equal(totals.total, 1200);
+  assert.equal(totals.byCategory.travel, 900);
+  assert.equal(totals.paid.a, 300);
+  assert.deepEqual([totals.share.a, totals.share.b, totals.share.c], [100, 100, 100]);
+  assert.equal(settlementGap(totals.net, settle(t.members, totals.net)), null);
+  assert.deepEqual(settle(t.members, totals.net).map((x) => [x.from, x.to, x.amount]), [["b", "a", 100], ["c", "a", 100]]);
 });
 
 test("calcTrip balances sum to zero and settle clears them, inside the trip bound", () => {

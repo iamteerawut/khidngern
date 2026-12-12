@@ -46,7 +46,7 @@ export const scrollRow = "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1.5 pt-0.5 [s
 export const fieldLabelAction = "mx-0.5 mb-1 mt-1.5 flex min-h-11 items-center justify-between text-sm font-medium text-ink-soft";
 export const fieldLabel = "mx-0.5 mb-2 mt-3.5 flex items-center justify-between text-sm font-medium text-ink-soft";
 /** Section titles outrank the day labels and row text beneath them; a second span in the head is a quiet hint. */
-export const sectionHead = "mx-0.5 mb-2.5 mt-[22px] flex items-center justify-between text-base font-semibold";
+export const sectionHead = "mx-0.5 mb-2 mt-4 flex items-center justify-between text-base font-semibold";
 export const hint = "text-sm font-normal text-ink-soft";
 /** Ellipsis that doesn't shave Thai tone marks or descenders (overflow:hidden clips at the line box). */
 export const ellipsis = "truncate -my-[3px] py-[3px]";

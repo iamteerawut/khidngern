@@ -1,25 +1,28 @@
 "use client";
 
-import type { TripTotals } from "@/lib/calc";
-import { CATEGORIES } from "@/lib/constants";
+import { settle, type TripTotals } from "@/lib/calc";
 import { localeTag } from "@/lib/dates";
-import { baht, pctLabel } from "@/lib/format";
+import { baht } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { displayName } from "@/lib/me";
 import { formatRange, tripProgress } from "@/lib/trip-dates";
 import type { Trip } from "@/lib/types";
-import { card } from "@/lib/ui";
+import { card, cx } from "@/lib/ui";
 
-/** Where and when, total spent, and a bar of where the money went. */
-export function TripHero({ trip, totals }: { trip: Trip; totals: TripTotals }) {
+/** The balance first, then the smaller trip total. Categories live on the summary receipt. */
+export function TripHero({ trip, totals, meId }: { trip: Trip; totals: TripTotals; meId: string | null }) {
   const { t, locale } = useI18n();
-  const { total, byCategory } = totals;
-  const people = trip.members.length;
-  const segments = CATEGORIES.map((k) => ({ k, v: byCategory[k.id] ?? 0 })).filter((s) => s.v > 0).sort((a, b) => b.v - a.v);
-  const share = (v: number) => pctLabel((v / total) * 100);
+  const { total } = totals;
+  const hasActivity = trip.expenses.length > 0 || trip.payments.length > 0;
+  const net = meId ? totals.net[meId] ?? 0 : 0;
+  const even = Math.abs(net) < 0.005;
+  const transfers = settle(trip.members, totals.net);
+  const name = (id: string) => displayName(trip.members.find((m) => m.id === id), meId, t);
 
   const progress = tripProgress(trip.startDate, trip.endDate, new Date());
+  // A one-day trip has nothing to say with "Day 1 of 1".
   const progressText =
-    progress?.kind === "during" ? t.tripDay(progress.day, progress.total)
+    progress?.kind === "during" && progress.total > 1 ? t.tripDay(progress.day, progress.total)
     : progress?.kind === "before" ? t.tripStartsIn(progress.daysUntil)
     : progress?.kind === "after" ? t.tripEnded
     : null;
@@ -33,22 +36,41 @@ export function TripHero({ trip, totals }: { trip: Trip; totals: TripTotals }) {
           {progressText && <span className="rounded-full bg-mist px-2.5 py-0.5 text-meta font-medium text-ink-soft">{progressText}</span>}
         </div>
       )}
-      <div className="text-sm text-ink-soft">{t.totalSpent}</div>
-      <div className="mb-1.5 mt-0.5 text-4xl font-bold tracking-tight">{baht(total)}</div>
-      {people > 0 && <div className="text-sm text-ink-soft">{t.memberCount(people)}</div>}
 
-      {segments.length > 0 && (
+      {hasActivity && meId && (
         <>
-          <div className="mb-2 mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={segments.map((s) => `${t.categories[s.k.id]} ${share(s.v)}`).join(", ")}>
-            {segments.map((s) => <i key={s.k.id} className="block min-w-1" style={{ flex: s.v, background: s.k.color }} />)}
+          <div className="text-sm text-ink-soft">{t.yourBalance}</div>
+          <div className={cx("mb-3 mt-0.5 text-3xl font-bold tracking-tight", even || net > 0 ? "text-jade-deep" : "text-signal")}>
+            {even ? t.youAreEven : net > 0 ? t.youGetBack(baht(net)) : t.youOwe(baht(-net))}
           </div>
-          <div className="flex flex-wrap gap-3.5 text-meta text-ink-soft">
-            {segments.slice(0, 3).map((s) => (
-              <span key={s.k.id} className="inline-flex items-center gap-1.5">
-                <i className="inline-block size-[9px] rounded-[3px]" style={{ background: s.k.color }} />{t.categories[s.k.id]} {share(s.v)}
-              </span>
-            ))}
-          </div>
+        </>
+      )}
+      {hasActivity && !meId && (
+        <>
+          <div className="text-sm text-ink-soft">{t.settleUp}</div>
+          {transfers.length === 0 ? (
+            <div className="mb-3 mt-0.5 text-3xl font-bold tracking-tight text-jade-deep">{t.youAreEven}</div>
+          ) : (
+            <div className="mb-3 mt-0.5">
+              {transfers.slice(0, 2).map((x) => (
+                <div className="text-2xl font-bold tracking-tight" key={x.from + x.to}>
+                  {name(x.from)} <span className="text-base font-semibold text-ink-soft">{t.pays}</span> {name(x.to)} {baht(x.amount)}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {hasActivity ? (
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-sm text-ink-soft">{t.totalSpent}</span>
+          <span className="text-xl font-bold tracking-tight">{baht(total)}</span>
+        </div>
+      ) : (
+        <>
+          <div className="text-sm text-ink-soft">{t.totalSpent}</div>
+          <div className="mt-0.5 text-4xl font-bold tracking-tight">{baht(total)}</div>
         </>
       )}
     </div>

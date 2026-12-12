@@ -15,8 +15,8 @@ import { splitStatus, startingWeights, toggleSharer, weightNumbers, type SplitCh
 import { tripUsesFund } from "@/lib/trip-ops";
 import { createStore } from "@/lib/storage/persistent";
 import { FUND, type CategoryId, type Expense, type PayerId, type Trip } from "@/lib/types";
-import { button, chip, cx, fieldLabel, fieldLabelAction, scrollRow, textInput } from "@/lib/ui";
-import { AmountPad } from "./AmountPad";
+import { button, chip, cx, fieldLabel, fieldLabelAction, scrollRow, textInput, textInputBase } from "@/lib/ui";
+import { AmountKeys, AmountPad } from "./AmountPad";
 import { CategoryIcon } from "./CategoryIcon";
 import { ConfirmSheet } from "./ConfirmSheet";
 import { DateField } from "./DatePicker";
@@ -52,6 +52,8 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const [touched, setTouched] = useState(!!editing?.splitMode); // until edited by hand, an amounts split follows the total
   const [date, setDate] = useState(() => toDateInput(editing?.ts ?? Date.now()));
   const [another, setAnother] = useState(() => !editing && addAnotherPref.get());
+  const [paidBack, setPaidBack] = useState(!!editing?.paidBack);
+  const [showSplit, setShowSplit] = useState(!!editing?.splitMode);
   const [savedCount, setSavedCount] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -88,12 +90,13 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const save = () => {
     if (!canSave) return;
     const keepOpen = another && !editing;
-    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice: activeChoice, weights, date };
+    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice: activeChoice, weights, date, paidBack };
     onSave(buildExpense(fields, editing, () => crypto.randomUUID()), { another: keepOpen });
     if (keepOpen) {
       // Ready for the next one: amount and note start over, everything else carries on.
       setAmount("");
       setName("");
+      setPaidBack(false);
       setSavedCount((n) => n + 1);
     }
   };
@@ -117,6 +120,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
       topSignal={savedCount}
       title={editing ? t.editExpenseTitle : t.addExpenseTitle}
       onClose={onClose}
+      dock={<AmountKeys onAmount={setAmount} />}
       footer={
         <>
           {dup && (
@@ -130,79 +134,100 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
         </>
       }
     >
-      {/* One column on phones; amount and keypad beside the form on tablets and landscape phones. */}
-      <div className="md:grid md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:gap-6">
-        <AmountPad amount={amount} onAmount={setAmount} currency={currency} rate={rate} thb={thb} currencies={currencies} onCurrency={setCurrency} />
-
-        <div>
-          <div className={cx(scrollRow, "mb-3")} role="group">
-            {CATEGORIES.map((k) => (
-              <button key={k.id} className={cx(chip(category === k.id, "text"), "gap-2")} aria-pressed={category === k.id} onClick={() => setCategory(k.id)}>
-                <CategoryIcon category={k} /> {t.categories[k.id]}
-              </button>
-            ))}
-          </div>
-          <div className="mb-1 mt-3 flex items-stretch gap-2">
-            <input className={textInput} aria-label={notePlaceholder} placeholder={notePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
-            <DateField value={date} onChange={setDate} display={dateLabel} aria-label={`${t.date}: ${dateLabel}`} />
-          </div>
-          {!name.trim() && recent.length > 0 && (
-            <div className={cx(scrollRow, "-mb-0.5 mt-1")} role="group" aria-label={t.recentNotes}>
-              {recent.map((e) => (
-                <button
-                  key={e.id}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-white px-3.5 text-sm font-medium text-ink-soft"
-                  onClick={() => { setName(e.name); setCategory(e.category); }}
-                >
-                  {e.name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className={fieldLabel}>{t.whoPaid}</div>
-          <div className="flex flex-wrap gap-2">
-            {tripUsesFund(trip) && (
-              <button className={cx(chip(payer === FUND, "text"), "gap-2")} aria-pressed={payer === FUND} onClick={() => setPayer(FUND)}>
-                <FontAwesomeIcon icon={faWallet} className="text-ink-soft" /> {t.fund}
-              </button>
-            )}
-            {trip.members.map((m) => <MemberChip key={m.id} member={m} on={payer === m.id} onClick={() => setPayer(m.id)} />)}
-          </div>
-
-          <div className={fieldLabelAction}>
-            <span>{t.splitWith}</span>
-            <button className="-mx-1 self-stretch px-1 font-semibold text-jade-deep" onClick={() => setSplit(split.length === everyone.length ? [] : everyone)}>
-              {split.length === everyone.length ? t.clearAll : t.selectAll}
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {trip.members.map((m) => (
-              <MemberChip key={m.id} member={m} on={split.includes(m.id)} onClick={() => toggle(m.id)} />
-            ))}
-          </div>
-          {sharers.length > 1 && (
-            <SplitEditor
-              members={trip.members.filter((m) => split.includes(m.id))}
-              choice={choice}
-              onChoice={changeChoice}
-              weights={weights}
-              onWeight={(id, v) => { setTyped({ ...weights, [id]: v }); setTouched(true); }}
-              currency={currency}
-              amount={value}
-              thb={thb}
-            />
-          )}
-          {activeChoice === "equal" && sharers.length > 1 && thb > 0 && <div className="mb-1 mt-2.5 text-center text-sm text-ink-soft">{t.perHead(baht(thb / split.length), split.length)}</div>}
-
-          {!editing && <Switch checked={another} onChange={(v) => { setAnother(v); addAnotherPref.set(v); }}>{t.addAnother}</Switch>}
-          {editing && (
-            <button className={button("danger", { block: true })} onClick={() => setConfirmDelete(true)}>
-              <FontAwesomeIcon icon={faTrashCan} /> {t.deleteExpense}
+      <AmountPad
+        amount={amount}
+        onAmount={setAmount}
+        currency={currency}
+        rate={rate}
+        thb={thb}
+        currencies={currencies}
+        onCurrency={setCurrency}
+        underAmount={
+          <>
+            <Switch checked={paidBack} onChange={setPaidBack} className="mt-0.5">
+              <span className="text-ink">{t.paidBack}</span>
+            </Switch>
+            {paidBack && <p className="mb-1 px-0.5 text-meta text-ink-soft">{t.paidBackHint}</p>}
+          </>
+        }
+      >
+        <div className={cx(fieldLabel, "!mb-1.5 !mt-2")}>{t.whoPaid}</div>
+        <div className="flex flex-wrap gap-2">
+          {tripUsesFund(trip) && (
+            <button className={cx(chip(payer === FUND, "text"), "gap-2")} aria-pressed={payer === FUND} onClick={() => setPayer(FUND)}>
+              <FontAwesomeIcon icon={faWallet} className="text-ink-soft" /> {t.fund}
             </button>
           )}
+          {trip.members.map((m) => <MemberChip key={m.id} member={m} on={payer === m.id} onClick={() => setPayer(m.id)} />)}
         </div>
-      </div>
+
+        <div className={cx(fieldLabelAction, "!mb-1.5 !mt-1")}>
+          <span>{t.splitWith}</span>
+          <button className="-mx-1 self-stretch px-1 font-semibold text-jade-deep" onClick={() => setSplit(split.length === everyone.length ? [] : everyone)}>
+            {split.length === everyone.length ? t.clearAll : t.selectAll}
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {trip.members.map((m) => (
+            <MemberChip key={m.id} member={m} on={split.includes(m.id)} onClick={() => toggle(m.id)} />
+          ))}
+        </div>
+        {sharers.length > 1 && !showSplit && (
+          <button type="button" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-jade-deep" onClick={() => setShowSplit(true)}>{t.splitUneven}</button>
+        )}
+        {sharers.length > 1 && showSplit && (
+          <SplitEditor
+            members={trip.members.filter((m) => split.includes(m.id))}
+            choice={choice}
+            onChoice={changeChoice}
+            weights={weights}
+            onWeight={(id, v) => { setTyped({ ...weights, [id]: v }); setTouched(true); }}
+            currency={currency}
+            amount={value}
+            thb={thb}
+          />
+        )}
+        {activeChoice === "equal" && sharers.length > 1 && thb > 0 && <div className="mb-1 mt-1.5 text-center text-sm text-ink-soft">{t.perHead(baht(thb / split.length), split.length)}</div>}
+
+        <div className={cx(scrollRow, "mt-2")} role="group">
+          {CATEGORIES.map((k) => (
+            <button key={k.id} className={cx(chip(category === k.id, "text"), "gap-2")} aria-pressed={category === k.id} onClick={() => setCategory(k.id)}>
+              <CategoryIcon category={k} /> {t.categories[k.id]}
+            </button>
+          ))}
+        </div>
+        <div className="mb-1 mt-2 flex items-stretch gap-2">
+          <input className={textInput} aria-label={notePlaceholder} placeholder={notePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
+          <DateField
+            value={date}
+            onChange={setDate}
+            display={dateLabel}
+            aria-label={`${t.date}: ${dateLabel}`}
+            className={cx(textInputBase, "flex shrink-0 items-center gap-2 px-3.5 font-medium", paidBack && "ring-2 ring-jade")}
+          />
+        </div>
+        {paidBack && <p className="mb-1 text-meta text-ink-soft">{t.paidBackDate}</p>}
+        {!name.trim() && recent.length > 0 && (
+          <div className={cx(scrollRow, "mt-1")} role="group" aria-label={t.recentNotes}>
+            {recent.map((e) => (
+              <button
+                key={e.id}
+                className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-white px-3.5 text-sm font-medium text-ink-soft"
+                onClick={() => { setName(e.name); setCategory(e.category); }}
+              >
+                {e.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!editing && <Switch checked={another} onChange={(v) => { setAnother(v); addAnotherPref.set(v); }} className="mt-1">{t.addAnother}</Switch>}
+        {editing && (
+          <button className={button("danger", { block: true })} onClick={() => setConfirmDelete(true)}>
+            <FontAwesomeIcon icon={faTrashCan} /> {t.deleteExpense}
+          </button>
+        )}
+      </AmountPad>
     </Sheet>
   );
 }

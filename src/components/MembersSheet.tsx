@@ -8,7 +8,7 @@ import { formatPromptPayId, parsePromptPayId } from "@/lib/promptpay";
 import type { ToastAction } from "@/lib/toast";
 import { isMemberInUse, renamedMember, withMember, withoutMember, withPromptPayId } from "@/lib/trip-ops";
 import type { Trip } from "@/lib/types";
-import { button, cx, emptyMsg, textInput } from "@/lib/ui";
+import { button, cx, emptyMsg, fieldLabel, textInput } from "@/lib/ui";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";
 import { TrashButton } from "./TrashButton";
@@ -74,8 +74,16 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, read
         )
       }
     >
+      {onTopUp && (
+        <div className="mb-4">
+          <div className={fieldLabel}>{t.fund}</div>
+          <button type="button" className={button("white", { block: true })} onClick={onTopUp}>
+            <FontAwesomeIcon icon={faWallet} /> {t.topUp}
+          </button>
+        </div>
+      )}
       {trip.members.length === 0 && <div className={emptyMsg}>{t.noPeople}</div>}
-      {trip.members.map((m) => (
+      {[...trip.members].sort((a, b) => Number(b.id === meId) - Number(a.id === meId)).map((m) => (
         <div className="mb-2 rounded-[14px] border border-line bg-white py-1 pl-3 pr-1" key={m.id}>
           <div className="flex items-center gap-2.5">
             <Avatar member={m} />
@@ -113,11 +121,6 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, read
         </div>
       ))}
       {!readOnly && <p className="mx-0.5 mt-1 text-meta text-ink-soft">{t.promptPayHint}</p>}
-      {onTopUp && (
-        <button type="button" className={`${button("white", { block: true })} mt-3`} onClick={onTopUp}>
-          <FontAwesomeIcon icon={faWallet} /> {t.topUp}
-        </button>
-      )}
     </Sheet>
   );
 }

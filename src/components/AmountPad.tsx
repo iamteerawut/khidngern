@@ -2,7 +2,7 @@
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDeleteLeft } from "@fortawesome/free-solid-svg-icons";
-import { useEffect, type Dispatch, type SetStateAction } from "react";
+import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { nextAmount } from "@/lib/amount";
 import { getCurrency } from "@/lib/constants";
 import { baht } from "@/lib/format";
@@ -21,10 +21,34 @@ interface Props {
   thb: number;
   currencies: { code: string; rate: number }[];
   onCurrency: (code: string) => void;
+  /** Sits under the amount. Used for a choice that changes what the number means. */
+  underAmount?: ReactNode;
+  /** Who paid, the split, and the note. The keypad stays after these. */
+  children?: ReactNode;
 }
 
-/** Currency dropdown, the big amount, the conversion note and the keypad. A physical keyboard works too. */
-export function AmountPad({ amount, onAmount, currency, rate, thb, currencies, onCurrency }: Props) {
+/** The keypad, kept out of the scrolling form so it stays on screen. */
+export function AmountKeys({ onAmount }: { onAmount: Dispatch<SetStateAction<string>> }) {
+  const { t } = useI18n();
+  return (
+    <div className="grid grid-cols-4 gap-1.5 @min-[360px]/sheet:grid-cols-6 @min-[640px]/sheet:grid-cols-12">
+      {KEYS.map((k) => (
+        <button
+          key={k}
+          type="button"
+          className="grid h-11 place-items-center rounded-xl border border-line bg-white text-xl font-medium active:bg-line"
+          aria-label={k === "⌫" ? t.remove : k}
+          onClick={() => onAmount((a) => nextAmount(a, k))}
+        >
+          {k === "⌫" ? <FontAwesomeIcon icon={faDeleteLeft} /> : k}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Currency dropdown, the big amount, and the conversion note. A physical keyboard works too. */
+export function AmountPad({ amount, onAmount, currency, rate, thb, currencies, onCurrency, underAmount, children }: Props) {
   const { t } = useI18n();
 
   useEffect(() => {
@@ -39,32 +63,26 @@ export function AmountPad({ amount, onAmount, currency, rate, thb, currencies, o
 
   return (
     <div>
-      <CurrencySelect value={currency} options={currencies} onChange={onCurrency} />
-      <div
-        className={cx("flex min-h-[72px] items-center justify-center gap-3 font-bold tracking-tight [@media(max-height:500px)]:min-h-14", amount.length > 9 ? "text-3xl" : amount.length > 7 ? "text-4xl" : "text-5xl")}
-        aria-live="polite"
-      >
-        <span className="text-[0.65em] font-medium text-ink-soft">{getCurrency(currency).sym}</span>
-        <span className={cx("after:ml-[3px] after:inline-block after:h-[.75em] after:w-0.5 after:animate-blink after:bg-jade after:align-middle after:content-['']", !amount && "text-ink-soft")}>
-          {amount || "0"}
-        </span>
-      </div>
-      <div className="mb-2.5 text-center text-sm text-sun-ink">
-        {t.rateNote(currency, rate)}
-        {currency !== "THB" && thb > 0 && <> · ≈ {baht(thb)}</>}
-      </div>
-      <div className="mb-3.5 grid grid-cols-3 gap-1.5 [@media(max-height:500px)]:grid-cols-6">
-        {KEYS.map((k) => (
-          <button
-            key={k}
-            className="grid h-12 place-items-center rounded-xl border border-line bg-white text-xl font-medium active:bg-line [@media(max-height:500px)]:h-11"
-            aria-label={k === "⌫" ? t.remove : k}
-            onClick={() => onAmount((a) => nextAmount(a, k))}
+      <div className="sticky top-0 z-5 -mx-4 bg-mist px-4 pb-1">
+        <div className="flex items-center gap-2">
+          <CurrencySelect compact value={currency} options={currencies} onChange={onCurrency} />
+          <div
+            className={cx("flex min-h-14 min-w-0 flex-1 items-center justify-end gap-2 font-bold tracking-tight", amount.length > 9 ? "text-2xl" : amount.length > 7 ? "text-3xl" : "text-4xl")}
+            aria-live="polite"
           >
-            {k === "⌫" ? <FontAwesomeIcon icon={faDeleteLeft} /> : k}
-          </button>
-        ))}
+            <span className="text-[0.65em] font-medium text-ink-soft">{getCurrency(currency).sym}</span>
+            <span className={cx("after:ml-[3px] after:inline-block after:h-[.75em] after:w-0.5 after:animate-blink after:bg-jade after:align-middle after:content-['']", !amount && "text-ink-soft")}>
+              {amount || "0"}
+            </span>
+          </div>
+        </div>
+        <div className="text-center text-sm text-sun-ink">
+          {t.rateNote(currency, rate)}
+          {currency !== "THB" && thb > 0 && <> · ≈ {baht(thb)}</>}
+        </div>
+        {underAmount}
       </div>
+      {children}
     </div>
   );
 }

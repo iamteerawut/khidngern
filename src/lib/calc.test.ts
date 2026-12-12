@@ -52,6 +52,26 @@ test("percent and amount splits sum correctly into the totals", () => {
   assert.deepEqual([c.share.a, c.share.b, c.share.c].map(Math.round), [500, 300, 200]);
 });
 
+test("an expense already paid back stays in the total and out of who owes whom", () => {
+  const ticket = { ...trip.expenses[0], id: "ticket", name: "Plane", category: "travel" as const, thb: 900, amount: 900, paidBack: true as const };
+  const t = { ...trip, expenses: [ticket, trip.expenses[0]] };
+  const c = calcTrip(t);
+  assert.equal(c.total, 1200);
+  assert.equal(c.byCategory.travel, 900);
+  assert.equal(c.paid.a, 300);
+  assert.deepEqual([c.share.a, c.share.b, c.share.c], [100, 100, 100]);
+  assert.deepEqual(settle(t.members, c.net).map((x) => [x.from, x.to, x.amount]), [["b", "a", 100], ["c", "a", 100]]);
+});
+
+test("a paid-back bill from the group fund does not spend the fund", () => {
+  const ticket = { ...trip.expenses[0], payer: "fund" as const, paidBack: true as const };
+  const t = { ...trip, fund: [{ id: "f", memberId: "a", amount: 300, ts: 1 }], expenses: [ticket] };
+  const c = calcTrip(t);
+  assert.equal(c.total, 300);
+  assert.equal(c.fundLeft, 300);
+  assert.deepEqual(settle(t.members, c.net), []);
+});
+
 test("totals use each expense's stored baht value", () => {
   const mixed: Trip = {
     ...trip,

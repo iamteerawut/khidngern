@@ -5,7 +5,7 @@ import { fromDateInput, toDateInput } from "./dates.ts";
 
 const fields: ExpenseFields = {
   amount: 100, currency: "CNY", rate: 5, category: "food", name: "  Hotpot · Qingdao ", payer: "a", sharers: ["a", "b"],
-  choice: "equal", weights: {}, date: "2026-11-12",
+  choice: "equal", weights: {}, date: "2026-11-12", paidBack: false,
 };
 let n = 0;
 const newId = () => `new-${++n}`;
@@ -19,6 +19,14 @@ test("a new expense gets an id, the baht value and trimmed text", () => {
   assert.equal("splitMode" in e, false, "an equal split stores no mode");
   assert.equal("place" in e, false, "place is no longer stored from the form");
   assert.equal("method" in e, false, "payment method is no longer stored");
+  assert.equal("paidBack" in e, false, "an ordinary expense is still part of the split");
+});
+
+test("already paid back is stored only when the switch is on, and editing can turn it off", () => {
+  const on = buildExpense({ ...fields, paidBack: true }, null, newId);
+  assert.equal(on.paidBack, true);
+  const off = buildExpense(fields, on, newId);
+  assert.equal("paidBack" in off, false);
 });
 
 test("editing clears a legacy place field", () => {

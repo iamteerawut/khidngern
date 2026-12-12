@@ -10,7 +10,7 @@ interface Props {
 
 export function PageHeader({ left, title, sub, right }: Props) {
   return (
-    <header className="mb-[18px] flex items-center gap-3">
+    <header className="mb-3 flex items-center gap-3">
       {left}
       <div className="min-w-0 flex-1">
         <h1 className={`${ellipsis} text-2xl font-bold`}>{title}</h1>

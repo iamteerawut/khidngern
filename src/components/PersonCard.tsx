@@ -15,29 +15,28 @@ interface Props {
   share: number;
 }
 
-const badge = "shrink-0 rounded-xl px-3 py-[7px] text-sm font-semibold";
+const badge = "shrink-0 rounded-xl px-2.5 py-1.5 text-sm font-semibold";
 
-/** One person's totals: what they paid, their share, and whether they get back or owe. */
+/** One person's totals on a single row: name, paid and share, then what they get back or owe. */
 export function PersonCard({ member, isMe, net, paid, share }: Props) {
   const { t } = useI18n();
+  const ahead = net > 0.005;
+  const behind = net < -0.005;
   return (
-    <div className={card}>
-      <div className="mb-3.5 flex items-center gap-3">
-        <Avatar member={member} large />
-        <span className={`${ellipsis} min-w-0 flex-1 text-lg font-bold`}>
-          {member.name}{isMe && <span className="ml-1.5 text-sm font-medium text-ink-soft">({t.you})</span>}
+    <div className={cx(card, "!mb-2 !p-3.5")}>
+      <div className="flex items-start gap-3">
+        <Avatar member={member} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-2">
+            <span className={`${ellipsis} font-bold`}>
+              {member.name}{isMe && <span className="ml-1.5 text-sm font-medium text-ink-soft">({t.you})</span>}
+            </span>
+            <span className={cx(badge, ahead ? "bg-jade-soft text-jade-deep" : behind ? "bg-signal-soft text-signal" : "bg-mist text-ink-soft")}>
+              {ahead ? t.getsBack(baht(net)) : behind ? t.owesMore(baht(-net)) : t.even}
+            </span>
+          </span>
+          <span className="mt-0.5 block text-sm text-ink-soft">{t.paidSoFar} {baht(paid)} · {t.theirShare} {baht(share)}</span>
         </span>
-        {net > 0.005 ? <span className={cx(badge, "bg-jade-soft text-jade-deep")}>{t.getsBack(baht(net))}</span>
-          : net < -0.005 ? <span className={cx(badge, "bg-signal-soft text-signal")}>{t.owesMore(baht(-net))}</span>
-          : <span className={cx(badge, "bg-mist text-ink-soft")}>{t.even}</span>}
-      </div>
-      <div className="grid grid-cols-2 gap-2.5">
-        {[[t.paidSoFar, paid], [t.theirShare, share]].map(([label, value]) => (
-          <div className="rounded-xl bg-mist px-3 py-2.5" key={label as string}>
-            <div className="text-meta text-ink-soft">{label}</div>
-            <div className="text-lg font-bold">{baht(value as number)}</div>
-          </div>
-        ))}
       </div>
     </div>
   );

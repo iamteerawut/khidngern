@@ -58,7 +58,6 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
           <FontAwesomeIcon icon={faCircleInfo} />{t.guestNote}
         </p>
       )}
-      <Slip trip={trip} meId={me.meId} />
       <SettleSection
         trip={trip}
         meId={me.meId}
@@ -72,6 +71,9 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
       {trip.members.map((m) => (
         <PersonCard key={m.id} member={m} isMe={m.id === me.meId} net={c.net[m.id]} paid={c.paid[m.id]} share={c.share[m.id]} />
       ))}
+
+      <div className={sectionHead}><span>{t.receipt}</span></div>
+      <Slip trip={trip} meId={me.meId} />
 
       {owned && (
         <div className={bottomBar}>

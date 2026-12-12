@@ -16,10 +16,12 @@ interface Props {
   value: string;
   options: Option[];
   onChange: (code: string) => void;
+  /** Sit beside the amount instead of on its own centred row. */
+  compact?: boolean;
 }
 
 /** Currency listbox in a popover so Firefox gets the same styled menu as Chrome. */
-export function CurrencySelect({ value, options, onChange }: Props) {
+export function CurrencySelect({ value, options, onChange, compact }: Props) {
   const { t } = useI18n();
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -46,11 +48,11 @@ export function CurrencySelect({ value, options, onChange }: Props) {
   };
 
   return (
-    <div className="mx-auto mb-1 flex justify-center">
+    <div className={compact ? "shrink-0" : "mx-auto mb-1 flex justify-center"}>
       <button
         ref={trigger}
         type="button"
-        className={currencySelect}
+        className={cx(currencySelect, compact && "min-w-0 px-3")}
         aria-label={t.currency}
         aria-haspopup="listbox"
         aria-expanded={open}
