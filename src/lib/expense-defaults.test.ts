@@ -16,8 +16,13 @@ test("a first expense starts with you as payer and everyone sharing", () => {
   assert.deepEqual([d.currency, d.payer, d.split], ["THB", "c", ["a", "b", "c"]]);
 });
 
-test("with nobody chosen as you, the fund pays", () => {
-  assert.equal(newExpenseDefaults(trip([])).payer, "fund");
+test("with nobody chosen as you, and no fund yet, the first person pays", () => {
+  assert.equal(newExpenseDefaults(trip([])).payer, "a");
+});
+
+test("with nobody chosen as you, a fund that is in use pays", () => {
+  const funded = { ...trip([]), fund: [{ id: "f", memberId: "a", amount: 100, ts: 1 }] };
+  assert.equal(newExpenseDefaults(funded).payer, "fund");
 });
 
 test("later expenses repeat the last payer, split and currency", () => {

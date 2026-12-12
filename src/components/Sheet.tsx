@@ -16,13 +16,15 @@ interface Props {
   wide?: boolean;
   /** Change this number to scroll the sheet back to the top (e.g. after "save and add another"). */
   topSignal?: number;
+  /** Another sheet is open on top. Stay mounted so scroll and filters survive, but ignore input. */
+  covered?: boolean;
 }
 
 const EXIT_MS = 200;
 const DISMISS_DISTANCE = 100; // px dragged down to dismiss
 const DISMISS_SPEED = 0.6; // px/ms flick
 
-export function Sheet({ title, onClose, children, footer, wide, topSignal }: Props) {
+export function Sheet({ title, onClose, children, footer, wide, topSignal, covered }: Props) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -42,6 +44,7 @@ export function Sheet({ title, onClose, children, footer, wide, topSignal }: Pro
   }, [closing, onClose]);
 
   useEffect(() => {
+    if (covered) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismiss();
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -51,7 +54,7 @@ export function Sheet({ title, onClose, children, footer, wide, topSignal }: Pro
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [dismiss]);
+  }, [dismiss, covered]);
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -72,14 +75,17 @@ export function Sheet({ title, onClose, children, footer, wide, topSignal }: Pro
 
   return (
     <>
-      <div className={cx("fixed inset-0 z-10 animate-fade-in bg-ink/45 transition-opacity duration-200", closing && "opacity-0")} onClick={dismiss} />
+      <div className={cx("fixed inset-0 z-10 animate-fade-in bg-ink/45 transition-opacity duration-200", closing && "opacity-0", covered && "invisible")} onClick={dismiss} inert={covered || undefined} />
       <div
         className={cx(
           // A bottom sheet on phones; a centred dialog from tablet width up.
           "fixed inset-x-0 bottom-0 z-11 mx-auto flex max-h-[94dvh] max-w-[520px] animate-sheet-up flex-col rounded-t-3xl bg-mist outline-none",
           "md:inset-y-0 md:my-auto md:h-fit md:max-h-[90dvh] md:rounded-3xl",
           wide ? "md:max-w-[720px]" : "md:max-w-[520px]",
+          covered && "invisible",
         )}
+        inert={covered || undefined}
+        aria-hidden={covered || undefined}
         style={{
           transform: closing ? "translateY(100%)" : drag ? `translateY(${drag}px)` : undefined,
           transition: drag !== null ? "none" : `transform ${EXIT_MS}ms ease-in`,

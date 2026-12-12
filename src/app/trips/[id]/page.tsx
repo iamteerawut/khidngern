@@ -38,7 +38,7 @@ import { bottomBar, button, cx, iconButton, pageShell } from "@/lib/ui";
 
 type Modal =
   | { kind: "members" | "topup" | "history" | "menu" | "details" | "confirmDelete" | "claim" | "ownerCode" }
-  | { kind: "expense"; editing: Expense | null }
+  | { kind: "expense"; editing: Expense | null; fromHistory?: boolean }
   | null;
 
 export default function TripPage() {
@@ -71,10 +71,14 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
     }
     setModal({ kind: "expense", editing: null });
   };
-  const edit = (e: Expense) => {
+  const edit = (e: Expense, fromHistory = false) => {
     if (!owned) return toast(t.guestReadOnly);
     if (closed) return toast(t.tripClosed);
-    setModal({ kind: "expense", editing: e });
+    setModal({ kind: "expense", editing: e, fromHistory });
+  };
+  /** Back to the expense list when the edit started there, so its filters and place stay. */
+  const leaveExpense = () => {
+    setModal((current) => (current?.kind === "expense" && current.fromHistory ? { kind: "history" } : null));
   };
 
   const copyOwnerCode = async () => {
@@ -117,14 +121,14 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
 
   const saveExpense = (e: Expense, { another }: { another: boolean }) => {
     update((tr) => withExpense(tr, e));
-    if (!another) close();
+    if (!another) leaveExpense();
     toast(t.expenseSaved);
     setFresh(e.id);
     setTimeout(() => setFresh(null), 2000);
   };
   const deleteExpense = (e: Expense) => {
     update((tr) => withoutExpense(tr, e.id));
-    close();
+    leaveExpense();
     toast(t.expenseDeleted, { label: t.undo, run: () => update((tr) => withExpense(tr, e)) });
   };
 
@@ -170,9 +174,17 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         />
       )}
       {modal?.kind === "topup" && <TopupSheet trip={trip} update={update} toast={toast} onClose={close} />}
-      {modal?.kind === "history" && <HistorySheet trip={trip} onClose={close} onEdit={edit} />}
+      {(modal?.kind === "history" || (modal?.kind === "expense" && modal.fromHistory)) && (
+        <HistorySheet
+          trip={trip}
+          covered={modal.kind === "expense"}
+          highlightId={fresh}
+          onClose={close}
+          onEdit={(e) => edit(e, true)}
+        />
+      )}
       {modal?.kind === "expense" && owned && (
-        <ExpenseSheet trip={trip} editing={modal.editing} meId={me.meId} onClose={close} onSave={saveExpense} onDelete={deleteExpense} />
+        <ExpenseSheet trip={trip} editing={modal.editing} meId={me.meId} onClose={leaveExpense} onSave={saveExpense} onDelete={deleteExpense} />
       )}
       {modal?.kind === "menu" && (
         <TripMenu

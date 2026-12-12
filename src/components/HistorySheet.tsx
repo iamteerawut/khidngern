@@ -2,7 +2,7 @@
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { baht } from "@/lib/format";
 import { filterExpenses } from "@/lib/history-filter";
@@ -15,11 +15,17 @@ import { MemberChip } from "./MemberChip";
 import { Sheet } from "./Sheet";
 
 /** Every expense, with search and filters by category and person. */
-export function HistorySheet({ trip, onEdit, onClose }: { trip: Trip; onEdit: (e: Expense) => void; onClose: () => void }) {
+export function HistorySheet({ trip, onEdit, onClose, covered, highlightId }: { trip: Trip; onEdit: (e: Expense) => void; onClose: () => void; covered?: boolean; highlightId?: string | null }) {
   const { t } = useI18n();
+  const listRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryId>();
   const [memberId, setMemberId] = useState<string>();
+
+  useEffect(() => {
+    if (covered || !highlightId) return;
+    listRef.current?.querySelector(`[data-expense-id="${CSS.escape(highlightId)}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [covered, highlightId]);
 
   const name = (id?: string) => trip.members.find((m) => m.id === id)?.name ?? "";
   const describe = (e: Expense) =>
@@ -30,7 +36,7 @@ export function HistorySheet({ trip, onEdit, onClose }: { trip: Trip; onEdit: (e
   const present = CATEGORIES.filter((k) => trip.expenses.some((e) => e.category === k.id));
 
   return (
-    <Sheet title={t.historyTitle(trip.expenses.length)} onClose={onClose}>
+    <Sheet title={t.historyTitle(trip.expenses.length)} onClose={onClose} covered={covered}>
       {trip.expenses.length === 0 ? (
         <div className={emptyMsg}>{t.noExpenses}</div>
       ) : (
@@ -62,7 +68,7 @@ export function HistorySheet({ trip, onEdit, onClose }: { trip: Trip; onEdit: (e
               <button className={textLink} onClick={() => { setQuery(""); setCategory(undefined); setMemberId(undefined); }}>{t.clearFilters}</button>
             </div>
           )}
-          {shown.length === 0 ? <div className={emptyMsg}>{t.noMatches}</div> : <ExpenseList trip={trip} expenses={shown} onEdit={onEdit} />}
+          {shown.length === 0 ? <div className={emptyMsg}>{t.noMatches}</div> : <div ref={listRef}><ExpenseList trip={trip} expenses={shown} onEdit={onEdit} highlightId={highlightId} /></div>}
         </>
       )}
     </Sheet>

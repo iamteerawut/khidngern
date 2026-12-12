@@ -12,6 +12,7 @@ import { baht } from "@/lib/format";
 import { expenseName, useI18n } from "@/lib/i18n";
 import { tripCurrencyOptions, tripRate } from "@/lib/rates";
 import { splitStatus, startingWeights, toggleSharer, weightNumbers, type SplitChoice } from "@/lib/split";
+import { tripUsesFund } from "@/lib/trip-ops";
 import { createStore } from "@/lib/storage/persistent";
 import { FUND, type CategoryId, type Expense, type PayerId, type Trip } from "@/lib/types";
 import { button, chip, cx, fieldLabel, fieldLabelAction, scrollRow, textInput } from "@/lib/ui";
@@ -61,8 +62,11 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const thb = value * rate;
   const everyone = trip.members.map((m) => m.id);
   const sharers = everyone.filter((id) => split.includes(id));
-  const weights = choice === "amount" && !touched ? startingWeights("amount", sharers, value) : typed;
-  const splitOk = choice === "equal" || splitStatus(choice, weightNumbers(weights, sharers), sharers, value).ok;
+  // One person takes the whole bill, so the how-to-split menu has nothing to decide.
+  const onePerson = sharers.length < 2;
+  const activeChoice: SplitChoice = onePerson ? "equal" : choice;
+  const weights = activeChoice === "amount" && !touched ? startingWeights("amount", sharers, value) : typed;
+  const splitOk = activeChoice === "equal" || splitStatus(activeChoice, weightNumbers(weights, sharers), sharers, value).ok;
   const canSave = thb > 0 && split.length > 0 && !!date && splitOk;
   // The same bill logged twice: say so, and let "Add anyway" be the deliberate choice.
   const dup = editing ? undefined : findDuplicate(trip.expenses, { thb, ts: fromDateInput(date) });
@@ -84,7 +88,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const save = () => {
     if (!canSave) return;
     const keepOpen = another && !editing;
-    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice, weights, date };
+    const fields = { amount: value, currency, rate, category, name, payer, sharers, choice: activeChoice, weights, date };
     onSave(buildExpense(fields, editing, () => crypto.randomUUID()), { another: keepOpen });
     if (keepOpen) {
       // Ready for the next one: amount and note start over, everything else carries on.
@@ -158,9 +162,11 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
 
           <div className={fieldLabel}>{t.whoPaid}</div>
           <div className="flex flex-wrap gap-2">
-            <button className={cx(chip(payer === FUND, "text"), "gap-2")} aria-pressed={payer === FUND} onClick={() => setPayer(FUND)}>
-              <FontAwesomeIcon icon={faWallet} className="text-ink-soft" /> {t.fund}
-            </button>
+            {tripUsesFund(trip) && (
+              <button className={cx(chip(payer === FUND, "text"), "gap-2")} aria-pressed={payer === FUND} onClick={() => setPayer(FUND)}>
+                <FontAwesomeIcon icon={faWallet} className="text-ink-soft" /> {t.fund}
+              </button>
+            )}
             {trip.members.map((m) => <MemberChip key={m.id} member={m} on={payer === m.id} onClick={() => setPayer(m.id)} />)}
           </div>
 
@@ -175,7 +181,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
               <MemberChip key={m.id} member={m} on={split.includes(m.id)} onClick={() => toggle(m.id)} />
             ))}
           </div>
-          {sharers.length > 0 && (
+          {sharers.length > 1 && (
             <SplitEditor
               members={trip.members.filter((m) => split.includes(m.id))}
               choice={choice}
@@ -187,7 +193,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
               thb={thb}
             />
           )}
-          {choice === "equal" && split.length > 0 && thb > 0 && <div className="mb-1 mt-2.5 text-center text-sm text-ink-soft">{t.perHead(baht(thb / split.length), split.length)}</div>}
+          {activeChoice === "equal" && sharers.length > 1 && thb > 0 && <div className="mb-1 mt-2.5 text-center text-sm text-ink-soft">{t.perHead(baht(thb / split.length), split.length)}</div>}
 
           {!editing && <Switch checked={another} onChange={(v) => { setAnother(v); addAnotherPref.set(v); }}>{t.addAnother}</Switch>}
           {editing && (

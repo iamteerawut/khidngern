@@ -14,10 +14,12 @@ interface Props {
   onClick?: () => void;
   /** Extra control at the end of a non-clickable row, e.g. a delete button. */
   trailing?: ReactNode;
+  /** Marks the row so a list can scroll back to it. */
+  expenseId?: string;
 }
 
 /** One line of a grouped list: optional icon, title and detail on the left, amount on the right. */
-export function ListRow({ lead, title, sub, amount, amountSub, positive, flash, onClick, trailing }: Props) {
+export function ListRow({ lead, title, sub, amount, amountSub, positive, flash, onClick, trailing, expenseId }: Props) {
   const className = cx(row, flash && "animate-flash");
   const body = (
     <>
@@ -32,5 +34,5 @@ export function ListRow({ lead, title, sub, amount, amountSub, positive, flash, 
       </span>
     </>
   );
-  return onClick ? <button className={className} onClick={onClick}>{body}</button> : <div className={className}>{body}{trailing}</div>;
+  return onClick ? <button className={className} data-expense-id={expenseId} onClick={onClick}>{body}</button> : <div className={className} data-expense-id={expenseId}>{body}{trailing}</div>;
 }

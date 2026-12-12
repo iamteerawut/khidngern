@@ -19,18 +19,22 @@ export function ExpenseList({ trip, expenses, onEdit, highlightId }: { trip: Tri
         <section key={g.key} className="mb-3.5">
           <h3 className="mx-0.5 mb-2 text-meta font-medium text-ink-soft">{dayLabel(g.ts, locale, t)}{dayNumber(g.ts, trip.startDate) && ` · ${t.dayN(dayNumber(g.ts, trip.startDate)!)}`}</h3>
           <div className={rows}>
-            {g.items.map((e) => (
-              <ListRow
-                key={e.id}
-                lead={<CategoryIcon category={getCategory(e.category)} tile />}
-                title={expenseName(e, t)}
-                sub={[t.paidBy(payerName(e)), e.splitMode ? t.splitCustom : t.splitAmong(e.split.length)].filter(Boolean).join(" · ")}
-                amount={baht(e.thb)}
-                amountSub={e.currency !== "THB" ? `${fmt(e.amount)} ${e.currency}` : undefined}
-                flash={e.id === highlightId}
-                onClick={() => onEdit(e)}
-              />
-            ))}
+            {g.items.map((e) => {
+              const splitLabel = e.split.length < 2 ? "" : e.splitMode ? t.splitCustom : t.splitAmong(e.split.length);
+              return (
+                <ListRow
+                  key={e.id}
+                  lead={<CategoryIcon category={getCategory(e.category)} tile />}
+                  title={expenseName(e, t)}
+                  sub={[t.paidBy(payerName(e)), splitLabel].filter(Boolean).join(" · ")}
+                  amount={baht(e.thb)}
+                  amountSub={e.currency !== "THB" ? `${fmt(e.amount)} ${e.currency}` : undefined}
+                  flash={e.id === highlightId}
+                  expenseId={e.id}
+                  onClick={() => onEdit(e)}
+                />
+              );
+            })}
           </div>
         </section>
       ))}
