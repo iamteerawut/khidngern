@@ -12,7 +12,7 @@ Log shared expenses on a trip and see who owes whom. Thai and English UI. It run
 - Faster entry: remembers the last payer and split, reuses recent notes, can stay open to add several in a row
 - A printable **report** (save as PDF from the print dialog) and a **JSON trip backup** you can import back; the settle-up receipt as a picture to copy or save
 - **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code
-- **Share link** (optional Cloudflare Worker): publishes a view-only copy; opening the trip URL on another phone loads it
+- **Share link** (optional Cloudflare Worker): publishes a view-only copy that follows your changes; friends can pay by QR where you turn it on
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome.
 

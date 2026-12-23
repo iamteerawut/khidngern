@@ -9,13 +9,12 @@ export function seedRates(): Record<string, number> {
 }
 
 /**
- * Trim a market rate for display/entry: usually 3 decimals (5.098, 0.230).
- * Rates under 0.01 keep 4 decimals so things like VND don't round to zero.
+ * Trim a market rate for display/entry to 5 significant digits (34.087, 0.025464, 0.0013073).
+ * A fixed number of decimals would shift small rates like KRW and VND by a percent or more.
  */
 export function roundRate(n: number): number {
   if (!(n > 0) || !Number.isFinite(n)) return n;
-  if (n >= 0.01) return Math.round(n * 1000) / 1000;
-  return Math.round(n * 10000) / 10000;
+  return Number(n.toPrecision(5));
 }
 
 export function normalizeRates(rates: Record<string, number>): Record<string, number> {

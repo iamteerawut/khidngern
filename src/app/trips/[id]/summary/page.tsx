@@ -1,11 +1,12 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faArrowUpFromBracket, faCircleInfo, faLock, faLockOpen } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faArrowUpFromBracket, faLock, faLockOpen } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
+import { GuestNote } from "@/components/GuestNote";
 import { PageHeader } from "@/components/PageHeader";
 import { PayQrSheet } from "@/components/PayQrSheet";
 import { PersonCard } from "@/components/PersonCard";
@@ -49,15 +50,11 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
       <PageHeader
         left={<Link href={`/trips/${id}`} className={iconButton} aria-label={t.back}><FontAwesomeIcon icon={faArrowLeft} /></Link>}
         title={t.summaryTitle}
-        sub={<span className="truncate">{trip.name} · {t.latest}</span>}
+        sub={<span className="truncate">{owned ? `${trip.name} · ${t.latest}` : trip.name}</span>}
         right={<button className={iconButton} onClick={() => setSharing(true)} aria-label={t.share}><FontAwesomeIcon icon={faArrowUpFromBracket} /></button>}
       />
 
-      {!owned && (
-        <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-sun-ink">
-          <FontAwesomeIcon icon={faCircleInfo} />{t.guestNote}
-        </p>
-      )}
+      {!owned && <GuestNote sync={api.sync} />}
       <SettleSection
         trip={trip}
         meId={me.meId}

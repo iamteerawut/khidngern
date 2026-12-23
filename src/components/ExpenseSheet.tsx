@@ -11,7 +11,7 @@ import { buildExpense } from "@/lib/expense-form";
 import { baht } from "@/lib/format";
 import { expenseName, useI18n } from "@/lib/i18n";
 import { tripCurrencyOptions, tripRate } from "@/lib/rates";
-import { splitStatus, startingWeights, toggleSharer, weightNumbers, type SplitChoice } from "@/lib/split";
+import { selectAllSharers, splitStatus, startingWeights, toggleSharer, weightNumbers, type SplitChoice } from "@/lib/split";
 import { tripUsesFund } from "@/lib/trip-ops";
 import { createStore } from "@/lib/storage/persistent";
 import { FUND, type CategoryId, type Expense, type PayerId, type Trip } from "@/lib/types";
@@ -78,6 +78,12 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
 
   const toggle = (id: string) => {
     const next = toggleSharer(split, typed, choice, id);
+    setSplit(next.split);
+    setTyped(next.typed);
+  };
+  const selectOrClearAll = () => {
+    if (split.length === everyone.length) return setSplit([]);
+    const next = selectAllSharers(everyone, typed, choice);
     setSplit(next.split);
     setTyped(next.typed);
   };
@@ -163,7 +169,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
 
         <div className={cx(fieldLabelAction, "!mb-1.5 !mt-1")}>
           <span>{t.splitWith}</span>
-          <button className="-mx-1 self-stretch px-1 font-semibold text-jade-deep" onClick={() => setSplit(split.length === everyone.length ? [] : everyone)}>
+          <button className="-mx-1 self-stretch px-1 font-semibold text-jade-deep" onClick={selectOrClearAll}>
             {split.length === everyone.length ? t.clearAll : t.selectAll}
           </button>
         </div>

@@ -8,12 +8,13 @@ export function tripSyncUrl(id: string, origin = process.env.NEXT_PUBLIC_SYNC_UR
   return `${origin.replace(/\/$/, "")}${tripSyncPath(id)}`;
 }
 
-export async function fetchRemoteTrip(id: string, fetchImpl: typeof fetch = fetch): Promise<Trip | null> {
+/** The published copy, and when the server received it. */
+export async function fetchRemoteTrip(id: string, fetchImpl: typeof fetch = fetch): Promise<{ trip: Trip; publishedAt: number } | null> {
   try {
-    const res = await fetchImpl(tripSyncUrl(id), { method: "GET" });
+    const res = await fetchImpl(tripSyncUrl(id), { method: "GET", cache: "no-store" });
     if (!res.ok) return null;
     const parsed = parseTripJson(await res.text());
-    return parsed.ok ? parsed.trip : null;
+    return parsed.ok ? { trip: parsed.trip, publishedAt: parsed.exportedAt } : null;
   } catch {
     return null;
   }

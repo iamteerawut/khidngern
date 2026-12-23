@@ -47,11 +47,21 @@ export function splitStatus(mode: SplitMode, weights: Record<string, number>, id
   return { ok: ids.length > 0 && target > 0 && Math.abs(total - target) < 0.005, total, target };
 }
 
-/** Adds or removes a person from an expense's sharers, keeping a custom split's typed numbers in step (new people start at 1 part, or 0). */
+/** What someone newly added to a custom split starts with: 1 part, or 0 of a percent or amount. */
+const newSharerWeight = (choice: SplitMode) => (choice === "shares" ? "1" : "0");
+
+/** Adds or removes a person from an expense's sharers, keeping a custom split's typed numbers in step. */
 export function toggleSharer(split: string[], typed: Record<string, string>, choice: SplitChoice, id: string) {
   const on = split.includes(id);
   const nextSplit = on ? split.filter((x) => x !== id) : [...split, id];
   if (choice === "equal") return { split: nextSplit, typed };
-  const nextTyped = on ? Object.fromEntries(Object.entries(typed).filter(([k]) => k !== id)) : { ...typed, [id]: choice === "shares" ? "1" : "0" };
+  const nextTyped = on ? Object.fromEntries(Object.entries(typed).filter(([k]) => k !== id)) : { ...typed, [id]: newSharerWeight(choice) };
   return { split: nextSplit, typed: nextTyped };
+}
+
+/** Puts everyone in the split. Numbers already typed stay; anyone without one starts like a newly added sharer. */
+export function selectAllSharers(everyone: string[], typed: Record<string, string>, choice: SplitChoice) {
+  if (choice === "equal") return { split: everyone, typed };
+  const fresh = Object.fromEntries(everyone.map((id) => [id, newSharerWeight(choice)]));
+  return { split: everyone, typed: { ...fresh, ...typed } };
 }

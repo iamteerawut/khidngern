@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { claimOwner, guestView, hashOwnerSecret, isOwner, keepLocalOwnerSecret, migrateTripAccess } from "./access.ts";
-import { newTrip, withMember, withPromptPayId } from "./trip-ops.ts";
+import { newTrip, withMember, withPromptPayId, withPromptPayShared } from "./trip-ops.ts";
 
 const owned = () =>
   withPromptPayId(
@@ -22,6 +22,14 @@ test("the guest view drops the secret and PromptPay ids but keeps the hash", () 
   assert.equal(guest.ownerSecretHash, "hash-aaa");
   assert.equal(guest.members[0].promptPayId, undefined);
   assert.equal(owned().members[0].promptPayId, "0812345678", "the owner's trip is untouched");
+});
+
+test("the guest view keeps a PromptPay id only for someone whose sharing is on", () => {
+  const shared = withPromptPayShared(owned(), "a", true);
+  assert.equal(guestView(shared).members[0].promptPayId, "0812345678");
+  assert.equal(guestView(withPromptPayShared(shared, "a", false)).members[0].promptPayId, undefined);
+  assert.equal(guestView(withPromptPayId(shared, "a", "0898765432")).members[0].promptPayId, undefined, "a new number needs turning on again");
+  assert.equal(guestView(withPromptPayId(shared, "a", "0812345678")).members[0].promptPayId, "0812345678", "saving the same number keeps it");
 });
 
 test("hashOwnerSecret is SHA-256 hex", async () => {

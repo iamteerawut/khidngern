@@ -41,6 +41,7 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
   const { t, locale } = useI18n();
   const toast = useToast();
   const creating = !trip;
+  const locked = trip?.status === "closed"; // currencies and rates would change the locked totals
 
   const initialSelected = useMemo(() => {
     const fromRates = foreignCodes(initial.rates);
@@ -127,6 +128,7 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
   };
 
   const detailsFromForm = (): TripDetails | null => {
+    if (locked) return { name: name.trim(), startDate, endDate: startDate ? endDate : undefined };
     if (selected.length > 0) {
       const nextRates = parsedRates();
       if (!nextRates) {
@@ -241,6 +243,7 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
       )}
 
       <div className={fieldLabel}>{t.currenciesTitle}</div>
+      {locked ? <p className="mx-0.5 text-sm text-ink-soft">{t.ratesLocked}</p> : (<>
       <p className="mx-0.5 mb-2 text-meta text-ink-soft">{t.currenciesHint}</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t.currenciesTitle}>
         {CURRENCIES.map((c) => {
@@ -294,6 +297,7 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
           </div>
         </>
       )}
+      </>)}
     </Sheet>
   );
 }

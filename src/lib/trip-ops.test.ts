@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COLORS } from "./constants.ts";
-import { isMemberInUse, newestFirst, newTrip, renamedMember, tripUsesFund, withExpense, withMember, withoutExpense, withoutMember, withoutPayment, withoutTopup, withPayment, withPromptPayId, withTopup } from "./trip-ops.ts";
+import { canRemoveTopup, isFundUnbacked, isMemberInUse, newestFirst, newTrip, renamedMember, tripUsesFund, withExpense, withMember, withoutExpense, withoutMember, withoutPayment, withoutTopup, withPayment, withPromptPayId, withTopup, withTripDetails } from "./trip-ops.ts";
 import type { Expense, Trip } from "./types.ts";
 
 const expense = (id: string, amount = 100): Expense => ({ id, ts: 1, name: "", category: "food", amount, currency: "THB", rate: 1, thb: amount, payer: "a", split: ["a"] });
@@ -75,6 +75,33 @@ test("the group fund is unused until a top-up or a bill paid from it", () => {
   assert.equal(tripUsesFund(withTopup(withTwo, { id: "f1", memberId: "a", amount: 500, ts: 1 })), true);
   assert.equal(tripUsesFund(withExpense(withTwo, { ...expense("e"), payer: "fund", split: ["a"] })), true);
   assert.equal(tripUsesFund(withExpense(withTwo, expense("e"))), false);
+});
+
+test("the last top-up stays while the fund has paid bills", () => {
+  const funded = withTopup(withTwo, { id: "f1", memberId: "a", amount: 500, ts: 1 });
+  const spent = withExpense(funded, { ...expense("e"), payer: "fund", split: ["a", "b"] });
+  assert.equal(canRemoveTopup(funded, "f1"), true, "nothing spent yet");
+  assert.equal(canRemoveTopup(spent, "f1"), false);
+  assert.equal(canRemoveTopup(withTopup(spent, { id: "f2", memberId: "b", amount: 1, ts: 2 }), "f1"), true, "another remains");
+  assert.equal(isFundUnbacked(spent), false);
+  assert.equal(isFundUnbacked(withoutTopup(spent, "f1")), true);
+  const paidBack = withExpense(funded, { ...expense("e"), payer: "fund", split: ["a"], paidBack: true });
+  assert.equal(canRemoveTopup(paidBack, "f1"), true, "a paid-back bill spends nothing");
+});
+
+test("undoing a removed top-up puts it back once, even if tapped twice", () => {
+  const entry = { id: "f1", memberId: "a", amount: 500, ts: 1 };
+  const removed = withoutTopup(withTopup(withTwo, entry), "f1");
+  assert.deepEqual(withTopup(withTopup(removed, entry), entry).fund, [entry]);
+});
+
+test("a closed trip takes a new name and dates but keeps its currency and rates", () => {
+  const priced = newTrip({ name: "T", currency: "CNY", rates: { THB: 1, CNY: 5 } }, "t", 1);
+  const spent = withExpense(priced, { ...expense("e"), currency: "CNY" });
+  const edit = { name: "New", startDate: "2026-11-12", currency: "THB", rates: { THB: 1, CNY: 6 } };
+  const closed = withTripDetails({ ...spent, status: "closed" }, edit);
+  assert.deepEqual([closed.name, closed.startDate, closed.currency, closed.rates!.CNY, closed.expenses[0].thb], ["New", "2026-11-12", "CNY", 5, 500]);
+  assert.equal(withTripDetails(spent, edit).expenses[0].thb, 600, "an open trip recalculates");
 });
 
 test("top-ups and payments are added and removed by id", () => {

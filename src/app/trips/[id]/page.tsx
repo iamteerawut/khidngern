@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faChartPie, faCircleInfo, faEllipsis, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faChartPie, faEllipsis, faPlus } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import { ClaimOwnerSheet } from "@/components/ClaimOwnerSheet";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { ExpenseSheet } from "@/components/ExpenseSheet";
 import { FundStrip } from "@/components/FundStrip";
+import { GuestNote } from "@/components/GuestNote";
 import { HistorySheet } from "@/components/HistorySheet";
 import { MembersSheet } from "@/components/MembersSheet";
 import { MyBalance } from "@/components/MyBalance";
@@ -28,6 +29,8 @@ import { calcTrip, type Transfer } from "@/lib/calc";
 import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
 import { publishTrip } from "@/lib/remote";
+import { markShared } from "@/lib/share";
+import { useShareRecord } from "@/lib/use-share";
 import { encodeTripText, serializeTrip, tripBackupFileName } from "@/lib/trip-json";
 import { useMe } from "@/lib/me";
 import { useOfflineTripPages } from "@/lib/offline";
@@ -37,7 +40,7 @@ import type { Expense, Trip } from "@/lib/types";
 import { bottomBar, button, cx, iconButton, pageShell } from "@/lib/ui";
 
 type Modal =
-  | { kind: "members" | "topup" | "history" | "menu" | "details" | "confirmDelete" | "claim" | "ownerCode" }
+  | { kind: "members" | "topup" | "history" | "menu" | "details" | "confirmDelete" | "claim" | "ownerCode" | "confirmCode" }
   | { kind: "expense"; editing: Expense | null; fromHistory?: boolean }
   | null;
 
@@ -53,6 +56,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
   const { t } = useI18n();
   const router = useRouter();
   const me = useMe(id, trip.members);
+  const shared = useShareRecord(id);
   const [modal, setModal] = useState<Modal>(null);
   const [fresh, setFresh] = useState<string | null>(null); // the row to flash after saving
   const [paying, setPaying] = useState<Transfer | null>(null);
@@ -108,6 +112,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
   const copyShareLink = async () => {
     const published = await publishTrip(trip);
     if (published !== "ok") return toast(t.couldntPublish);
+    await markShared(trip);
     const url = `${location.origin}/trips/${trip.id}`;
     try {
       if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
@@ -142,11 +147,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       />
 
       <TripHero trip={trip} totals={c} meId={me.meId} />
-      {!owned && (
-        <p className="mb-3.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-sun-ink">
-          <FontAwesomeIcon icon={faCircleInfo} />{t.guestNote}
-        </p>
-      )}
+      {!owned && <GuestNote sync={api.sync} />}
       {me.needsPrompt && !modal && <WhoAmI members={trip.members} onPick={me.setMe} onSkip={me.skip} />}
       {me.meId && <MyBalance trip={trip} meId={me.meId} canEdit={owned} onPay={setPaying} />}
       {tripUsesFund(trip) && (
@@ -190,6 +191,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         <TripMenu
           tripId={id}
           owned={owned}
+          shared={shared}
           onClose={close}
           onDetails={() => setModal({ kind: "details" })}
           onExport={() => {
@@ -197,11 +199,20 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
             toast(t.backupSaved);
             close();
           }}
-          onCopyTripCode={() => void copyTripCode()}
+          onCopyTripCode={() => setModal({ kind: "confirmCode" })}
           onCopySecret={() => void copyOwnerCode()}
           onCopyShareLink={() => void copyShareLink()}
           onClaim={() => setModal({ kind: "claim" })}
           onDelete={() => setModal({ kind: "confirmDelete" })}
+        />
+      )}
+      {modal?.kind === "confirmCode" && (
+        <ConfirmSheet
+          title={t.copyTripCode}
+          message={t.confirmCopyCode}
+          confirmLabel={t.copyCode}
+          onClose={close}
+          onConfirm={() => void copyTripCode()}
         />
       )}
       {modal?.kind === "claim" && (

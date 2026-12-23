@@ -6,11 +6,12 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { formatPromptPayId, parsePromptPayId } from "@/lib/promptpay";
 import type { ToastAction } from "@/lib/toast";
-import { isMemberInUse, renamedMember, withMember, withoutMember, withPromptPayId } from "@/lib/trip-ops";
+import { isMemberInUse, renamedMember, withMember, withoutMember, withPromptPayId, withPromptPayShared } from "@/lib/trip-ops";
 import type { Trip } from "@/lib/types";
 import { button, cx, emptyMsg, fieldLabel, textInput } from "@/lib/ui";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";
+import { Switch } from "./Switch";
 import { TrashButton } from "./TrashButton";
 
 interface Props {
@@ -117,6 +118,11 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, read
                 onBlur={(e) => setPromptPay(m.id, m.promptPayId, e.target)}
               />
             </label>
+          )}
+          {!readOnly && m.promptPayId && (
+            <Switch checked={!!m.sharePromptPay} onChange={(on) => update((tr) => withPromptPayShared(tr, m.id, on))} className="!mt-0 mb-1">
+              <span>{t.sharePromptPay}<span className="sr-only">: {m.name}</span></span>
+            </Switch>
           )}
         </div>
       ))}

@@ -3,12 +3,13 @@ import type { Trip } from "./types.ts";
 export const isOwner = (trip: Pick<Trip, "ownerSecret">) =>
   typeof trip.ownerSecret === "string" && trip.ownerSecret.length > 0;
 
-/** View-only copy: no owner secret, no PromptPay ids. Hash stays so the owner can claim it. */
+/** View-only copy: no owner secret, and only the PromptPay ids marked for sharing. Hash stays so the owner can claim it. */
 export function guestView(trip: Trip): Trip {
   return {
     ...trip,
     ownerSecret: undefined,
     members: trip.members.map((m) => {
+      if (m.sharePromptPay) return m;
       const member = { ...m };
       delete member.promptPayId;
       return member;
@@ -16,10 +17,12 @@ export function guestView(trip: Trip): Trip {
   };
 }
 
-export async function hashOwnerSecret(secret: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+export async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+export const hashOwnerSecret = (secret: string) => sha256Hex(secret);
 
 export async function newOwnerAccess(): Promise<{ ownerSecret: string; ownerSecretHash: string }> {
   const ownerSecret = crypto.randomUUID();

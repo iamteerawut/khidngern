@@ -9,6 +9,8 @@ export interface Member {
   color: string;
   /** Digits only: a 10-digit mobile number, 13-digit national ID or 15-digit e-wallet ID. */
   promptPayId?: string;
+  /** Include the PromptPay ID in the view-only copy, so friends can pay by QR. Stored only when true. */
+  sharePromptPay?: true;
 }
 
 export interface FundEntry {

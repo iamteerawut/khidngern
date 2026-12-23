@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { expenseShares, splitStatus, startingWeights, toggleSharer, weightNumbers } from "./split.ts";
+import { expenseShares, selectAllSharers, splitStatus, startingWeights, toggleSharer, weightNumbers } from "./split.ts";
 
 const sum = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
@@ -67,6 +67,13 @@ test("a split is complete when the numbers add up", () => {
   assert.equal(splitStatus("shares", { a: 1, b: 2 }, ["a", "b"], 50).ok, true);
   assert.equal(splitStatus("shares", { a: 0, b: 0 }, ["a", "b"], 50).ok, false);
   assert.equal(splitStatus("percent", {}, [], 50).ok, false);
+});
+
+test("select all gives people without a number the same start as adding them one by one", () => {
+  const all = ["a", "b", "c"];
+  assert.deepEqual(selectAllSharers(all, { a: "2", b: "1" }, "shares"), { split: all, typed: { a: "2", b: "1", c: "1" } });
+  assert.deepEqual(selectAllSharers(all, { a: "100" }, "percent").typed, { a: "100", b: "0", c: "0" });
+  assert.deepEqual(selectAllSharers(all, {}, "equal"), { split: all, typed: {} });
 });
 
 test("toggling a sharer keeps a custom split's numbers in step", () => {

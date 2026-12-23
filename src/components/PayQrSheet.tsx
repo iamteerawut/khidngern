@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Transfer } from "@/lib/calc";
+import { calcTrip, settle, type Transfer } from "@/lib/calc";
 import { baht } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { formatPromptPayId, maskPromptPayId, parsePromptPayId, promptPayPayload } from "@/lib/promptpay";
@@ -27,8 +27,10 @@ export function PayQrSheet({ trip, transfer, update, toast, canEdit, onClose }: 
   const to = trip.members.find((m) => m.id === transfer.to);
   const from = trip.members.find((m) => m.id === transfer.from);
   const [draft, setDraft] = useState("");
-  const amount = Math.round(transfer.amount * 100) / 100;
-  if (!to || !from) return null;
+  // The trip can change while this is open (a newer shared copy arrives), so read the amount from it.
+  const live = settle(trip.members, calcTrip(trip).net).find((x) => x.from === transfer.from && x.to === transfer.to);
+  if (!to || !from || !live) return null;
+  const amount = Math.round(live.amount * 100) / 100;
 
   const saveId = () => {
     const id = parsePromptPayId(draft);

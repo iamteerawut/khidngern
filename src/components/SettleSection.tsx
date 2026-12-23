@@ -6,6 +6,7 @@ import type { Transfer } from "@/lib/calc";
 import { baht } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { displayName } from "@/lib/me";
+import { isFundUnbacked } from "@/lib/trip-ops";
 import type { Trip } from "@/lib/types";
 import { card, sectionHead } from "@/lib/ui";
 
@@ -22,12 +23,14 @@ interface Props {
 export function SettleSection({ trip, meId, transfers, canEdit, onPay, onUndo }: Props) {
   const { t } = useI18n();
   const name = (id: string) => displayName(trip.members.find((m) => m.id === id), meId, t);
+  const unbacked = isFundUnbacked(trip);
 
   return (
     <>
       <div className={sectionHead}><span>{t.settleUp}</span></div>
       <section className={card} aria-label={t.settleUp}>
-        {transfers.length === 0 && <p className="text-ink-soft">{trip.payments.length ? t.allSettled : t.nothingToSettle}</p>}
+        {unbacked && <p className="mb-1 text-sm text-signal" role="alert">{t.fundNoTopup}</p>}
+        {transfers.length === 0 && !unbacked && <p className="text-ink-soft">{trip.payments.length ? t.allSettled : t.nothingToSettle}</p>}
         {transfers.map((x) => (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 first:pt-0 last:pb-0" key={x.from + x.to}>
             <span className="flex min-w-0 items-baseline gap-2 font-semibold">
@@ -37,7 +40,7 @@ export function SettleSection({ trip, meId, transfers, canEdit, onPay, onUndo }:
             </span>
             <span className="ml-auto flex items-center gap-2">
               <span className="font-semibold">{baht(x.amount)}</span>
-              {canEdit && (
+              {(canEdit || trip.members.find((m) => m.id === x.to)?.promptPayId) && (
                 <button className="grid size-11 shrink-0 place-items-center rounded-full bg-jade text-white" onClick={() => onPay(x)} aria-label={t.payAria(name(x.to), baht(x.amount))}>
                   <FontAwesomeIcon icon={faQrcode} />
                 </button>

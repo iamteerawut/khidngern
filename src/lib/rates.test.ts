@@ -103,10 +103,11 @@ test("expenseInRates keeps the original amount and rewrites thb", () => {
   assert.deepEqual([e.amount, e.rate, e.thb], [40, 5.02, 200.8]);
 });
 
-test("roundRate keeps about three decimals", () => {
-  assert.equal(roundRate(5.09814), 5.098);
-  assert.equal(roundRate(0.2304), 0.23);
-  assert.equal(roundRate(0.00144), 0.0014);
+test("roundRate keeps five significant digits, so small rates stay accurate", () => {
+  assert.equal(roundRate(34.08658), 34.087);
+  assert.equal(roundRate(5.09814), 5.0981);
+  assert.equal(roundRate(0.0254641), 0.025464);
+  assert.equal(roundRate(0.00130731), 0.0013073);
 });
 
 test("fetchMarketRates inverts Frankfurter THB-base quotes into THB-per-unit", async () => {
@@ -117,7 +118,7 @@ test("fetchMarketRates inverts Frankfurter THB-base quotes into THB-per-unit", a
     ]), { status: 200 });
   const got = await fetchMarketRates(["CNY", "JPY", "THB"], fake as unknown as typeof fetch);
   assert.equal(got!.source, "market");
-  assert.equal(got!.rates.CNY, 5.098); // 1/0.19615 rounded to 3 decimals
+  assert.equal(got!.rates.CNY, 5.0981); // 1/0.19615 to 5 significant digits
   assert.equal(got!.rates.JPY, 0.2);
   assert.equal(got!.rates.THB, 1);
 });

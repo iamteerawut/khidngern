@@ -54,7 +54,7 @@ export function unwrapTripText(text: string): string {
 export const tripBackupFileName = (tripName: string) => tripFileName("khidngern", tripName, "json");
 export const tripGuestFileName = (tripName: string) => tripFileName("khidngern-view", tripName, "json");
 
-/** Guest/share payload: no owner secret, no PromptPay ids. Fills the hash if this device has the secret. */
+/** Guest/share payload (see `guestView`). Fills the hash if this device has the secret. */
 export async function serializeGuestTrip(trip: Trip, exportedAt = Date.now()): Promise<string> {
   let next = trip;
   if (trip.ownerSecret && !trip.ownerSecretHash) {
@@ -74,6 +74,7 @@ function parseMember(v: unknown): Member | null {
   if (!isRecord(v) || !isId(v.id) || typeof v.name !== "string" || typeof v.color !== "string") return null;
   const member: Member = { id: v.id, name: v.name, color: v.color };
   if (typeof v.promptPayId === "string") member.promptPayId = v.promptPayId;
+  if (v.sharePromptPay === true && member.promptPayId) member.sharePromptPay = true;
   return member;
 }
 

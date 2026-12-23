@@ -34,7 +34,7 @@ export function MyBalance({ trip, meId, canEdit, onPay }: { trip: Trip; meId: st
                 <b className="font-semibold">{name(x.from)}</b> → <b className="font-semibold">{name(x.to)}</b>
               </span>
               <span className="font-semibold">{baht(x.amount)}</span>
-              {canEdit && x.from === meId && (
+              {x.from === meId && (canEdit || trip.members.find((m) => m.id === x.to)?.promptPayId) && (
                 <button className={cx(button("primary", { compact: true }), "!h-11 !gap-1.5 !px-4")} onClick={() => onPay(x)} aria-label={t.payAria(name(x.to), baht(x.amount))}>
                   <FontAwesomeIcon icon={faQrcode} />{t.pay}
                 </button>

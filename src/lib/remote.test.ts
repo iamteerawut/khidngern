@@ -15,9 +15,9 @@ test("an empty origin stays same-origin; a set origin is prefixed", () => {
 
 test("fetchRemoteTrip returns the trip on 200 and null otherwise", async () => {
   const trip = newTrip({ name: "T" }, "t1", 1, { ownerSecret: "s", ownerSecretHash: "a".repeat(64) });
-  const json = await serializeGuestTrip(trip);
+  const json = await serializeGuestTrip(trip, 42);
   const ok = await fetchRemoteTrip("t1", async () => new Response(json, { status: 200 }));
-  assert.equal(ok?.name, "T");
+  assert.deepEqual([ok?.trip.name, ok?.publishedAt], ["T", 42]);
   assert.equal(await fetchRemoteTrip("t1", async () => new Response("no", { status: 404 })), null);
 });
 

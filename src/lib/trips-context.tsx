@@ -4,9 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { claimOwner, hashOwnerSecret, isOwner, keepLocalOwnerSecret, migrateTripAccess, newOwnerAccess } from "./access";
 import { announceOwnTrip } from "./offline";
 import { migrateTripRates } from "./rates";
+import { forgetShared } from "./share";
 import { tripsStore, withoutTrip, withTrip } from "./storage/trips";
 import { newestFirst, newTrip } from "./trip-ops";
 import type { Trip, TripDetails } from "./types";
+import { useAutoPublish } from "./use-share";
 
 interface TripsApi {
   trips: Trip[];
@@ -15,6 +17,8 @@ interface TripsApi {
   createTrip: (details: TripDetails) => Promise<Trip>;
   /** Adds the trip, or replaces the one with the same id (restore from backup). */
   importTrip: (trip: Trip) => "created" | "replaced";
+  /** Replaces a view-only copy with a newer one. Does nothing to a trip this device owns or no longer has. */
+  refreshGuest: (trip: Trip) => void;
   updateTrip: (id: string, fn: (t: Trip) => Trip) => void;
   /** Unlock a guest copy with the owner secret. */
   claimTrip: (id: string, secret: string) => Promise<boolean>;
@@ -81,6 +85,13 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     return existed ? "replaced" : "created";
   }, []);
 
+  const refreshGuest = useCallback((incoming: Trip) => {
+    const current = tripsStore.get();
+    const prev = current.find((x) => x.id === incoming.id);
+    if (!prev || isOwner(prev) || JSON.stringify(prev) === JSON.stringify(incoming)) return;
+    tripsStore.set(withTrip(current, incoming));
+  }, []);
+
   const updateTrip = useCallback((id: string, fn: (t: Trip) => Trip) => {
     const current = tripsStore.get();
     const prev = current.find((x) => x.id === id);
@@ -100,9 +111,12 @@ export function TripsProvider({ children }: { children: ReactNode }) {
 
   const deleteTrip = useCallback((id: string) => {
     tripsStore.set(withoutTrip(tripsStore.get(), id));
+    forgetShared(id);
   }, []);
 
-  return <Ctx.Provider value={{ trips, ready, createTrip, importTrip, updateTrip, claimTrip, deleteTrip }}>{children}</Ctx.Provider>;
+  useAutoPublish(trips);
+
+  return <Ctx.Provider value={{ trips, ready, createTrip, importTrip, refreshGuest, updateTrip, claimTrip, deleteTrip }}>{children}</Ctx.Provider>;
 }
 
 export function useTrips() {

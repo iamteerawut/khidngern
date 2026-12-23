@@ -5,8 +5,8 @@ import { localeTag } from "@/lib/dates";
 import { baht } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { ToastAction } from "@/lib/toast";
-import { withoutTopup, withTopup } from "@/lib/trip-ops";
-import type { Trip } from "@/lib/types";
+import { canRemoveTopup, withoutTopup, withTopup } from "@/lib/trip-ops";
+import type { FundEntry, Trip } from "@/lib/types";
 import { button, emptyMsg, fieldLabel, rows, textInput } from "@/lib/ui";
 import { ListRow } from "./ListRow";
 import { MemberChip } from "./MemberChip";
@@ -31,6 +31,12 @@ export function TopupSheet({ trip, update, toast, onClose }: Props) {
     if (!(v > 0) || !memberId) return toast(t.topUpInvalid);
     update((tr) => withTopup(tr, { id: crypto.randomUUID(), memberId, amount: v, ts: Date.now() }));
     onClose();
+  };
+
+  const remove = (entry: FundEntry) => {
+    if (!canRemoveTopup(trip, entry.id)) return toast(t.cannotRemoveTopup);
+    update((tr) => withoutTopup(tr, entry.id));
+    toast(t.topUpRemoved, { label: t.undo, run: () => update((tr) => withTopup(tr, entry)) });
   };
 
   return (
@@ -61,7 +67,7 @@ export function TopupSheet({ trip, update, toast, onClose }: Props) {
                 sub={new Date(f.ts).toLocaleDateString(localeTag(locale))}
                 amount={`+${baht(f.amount)}`}
                 positive
-                trailing={<TrashButton label={t.remove} onClick={() => update((tr) => withoutTopup(tr, f.id))} />}
+                trailing={<TrashButton label={t.remove} onClick={() => remove(f)} />}
               />
             ))}
           </div>

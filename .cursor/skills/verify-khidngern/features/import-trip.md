@@ -20,7 +20,7 @@ Preconditions:
 - The clipboard is empty. A non-empty clipboard can import or prefill before the sheet is checked.
 - The paste body is a trip JSON document this app already exports (`version` field included). Use a trip named `Clipboard cape` with no members. If that file is not already in `artifacts/import-trip/sample.json` from a prior export, stop and report the missing sample rather than inventing a shape.
 
-- **Open the sheet.** `edge.mjs click "Import trip"`. A dialog named `Import trip` appears with a textbox named `Paste the trip code or JSON someone sent you.`
+- **Open the sheet.** `edge.mjs click "Import trip"`. A dialog named `Import trip` appears with a textbox named `Paste a backup code or backup JSON.`
 - **Paste.** `edge.mjs fill` that textbox with the sample JSON. The `Import trip` button in the dialog becomes enabled.
 - **Import.** `edge.mjs click "Import trip"`. The address becomes `/trips/<id>` and the heading is `Clipboard cape`.
 - **Confirm persistence.** `edge.mjs click "Back"`. The list shows `Clipboard cape`. `edge.mjs storage` to `artifacts/import-trip/storage.json` contains `"name":"Clipboard cape"`.

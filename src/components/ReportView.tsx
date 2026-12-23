@@ -9,6 +9,7 @@ import { localeTag, toDateInput } from "@/lib/dates";
 import { baht, pctLabel } from "@/lib/format";
 import { expenseName, useI18n } from "@/lib/i18n";
 import { formatRange } from "@/lib/trip-dates";
+import { isFundUnbacked } from "@/lib/trip-ops";
 import type { Trip } from "@/lib/types";
 import { button, iconButton } from "@/lib/ui";
 
@@ -23,6 +24,7 @@ export function ReportView({ trip }: { trip: Trip }) {
   const c = calcTrip(trip);
   const name = (id: string) => (id === "fund" ? t.fund : (trip.members.find((m) => m.id === id)?.name ?? "?"));
   const transfers = settle(trip.members, c.net);
+  const unbacked = isFundUnbacked(trip);
   const cats = CATEGORIES.map((k) => ({ k, v: c.byCategory[k.id] ?? 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const expenses = trip.expenses.slice().sort((a, b) => a.ts - b.ts);
   const section = "mb-6 break-inside-avoid";
@@ -81,7 +83,8 @@ export function ReportView({ trip }: { trip: Trip }) {
 
       <section className={section}>
         <h2 className={h2}>{t.settleUp}</h2>
-        {transfers.length === 0 ? <p className="text-sm text-ink-soft">{trip.payments.length ? t.allSettled : t.nothingToSettle}</p> : (
+        {unbacked && <p className="mb-1 text-sm text-signal">{t.fundNoTopup}</p>}
+        {transfers.length === 0 ? (!unbacked && <p className="text-sm text-ink-soft">{trip.payments.length ? t.allSettled : t.nothingToSettle}</p>) : (
           <ul className="text-sm">
             {transfers.map((x) => (
               <li className="flex justify-between gap-3 border-b border-line px-2 py-1.5" key={x.from + x.to}><span className="font-medium">{name(x.from)} → {name(x.to)}</span><span className={num}>{baht(x.amount)}</span></li>
