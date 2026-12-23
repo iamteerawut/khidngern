@@ -30,6 +30,8 @@ interface Props {
 export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, readOnly, onTopUp }: Props) {
   const { t } = useI18n();
   const [name, setName] = useState("");
+  const [adding, setAdding] = useState<string | null>(null); // whose empty PromptPay field is showing
+  const showsPromptPay = (m: Trip["members"][number]) => !readOnly && (!!m.promptPayId || adding === m.id);
 
   const add = () => {
     const n = name.trim();
@@ -103,15 +105,21 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, read
                 {t.me}
               </button>
             )}
+            {!readOnly && !m.promptPayId && (
+              <button type="button" className="grid size-11 shrink-0 place-items-center text-ink-soft" aria-label={t.addPromptPay(m.name)} aria-expanded={adding === m.id} onClick={() => setAdding(adding === m.id ? null : m.id)}>
+                <FontAwesomeIcon icon={faQrcode} />
+              </button>
+            )}
             {!readOnly && <TrashButton label={`${t.remove} ${m.name}`} onClick={() => remove(m.id)} />}
           </div>
-          {!readOnly && (
+          {showsPromptPay(m) && (
             <label className="mb-1.5 mr-2 flex items-center gap-2 rounded-xl bg-mist px-3 text-sm text-ink-soft focus-within:ring-2 focus-within:ring-jade/30">
               <FontAwesomeIcon icon={faQrcode} />
               <input
                 key={`${m.id}-${m.promptPayId ?? ""}`}
                 className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-ink outline-none placeholder:text-ink-soft"
                 inputMode="numeric"
+                autoFocus={adding === m.id}
                 aria-label={`${t.promptPay} ${m.name}`}
                 placeholder={t.promptPayPlaceholder}
                 defaultValue={m.promptPayId ? formatPromptPayId(m.promptPayId) : ""}
@@ -126,7 +134,7 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, read
           )}
         </div>
       ))}
-      {!readOnly && <p className="mx-0.5 mt-1 text-meta text-ink-soft">{t.promptPayHint}</p>}
+      {trip.members.some(showsPromptPay) && <p className="mx-0.5 mt-1 text-meta text-ink-soft">{t.promptPayHint}</p>}
     </Sheet>
   );
 }

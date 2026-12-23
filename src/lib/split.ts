@@ -65,3 +65,12 @@ export function selectAllSharers(everyone: string[], typed: Record<string, strin
   const fresh = Object.fromEntries(everyone.map((id) => [id, newSharerWeight(choice)]));
   return { split: everyone, typed: { ...fresh, ...typed } };
 }
+
+export type SplitWho = { kind: "everyone" } | { kind: "nobody" } | { kind: "names"; names: string } | { kind: "count"; count: number };
+
+/** How to describe the sharers on one line. Up to two names fit on a phone. */
+export function splitWho(sharers: string[], everyone: number): SplitWho {
+  if (sharers.length === 0) return { kind: "nobody" };
+  if (sharers.length === everyone && everyone > 1) return { kind: "everyone" };
+  return sharers.length <= 2 ? { kind: "names", names: sharers.join(", ") } : { kind: "count", count: sharers.length };
+}

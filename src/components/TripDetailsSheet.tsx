@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faRotate } from "@fortawesome/free-solid-svg-icons";
+import { faChevronRight, faRotate } from "@fortawesome/free-solid-svg-icons";
 import { useMemo, useState } from "react";
 import { CURRENCIES, getCurrency } from "@/lib/constants";
 import { baht } from "@/lib/format";
@@ -10,7 +10,7 @@ import { loadTripRates, normalizeRates, rateImpact, seedRates } from "@/lib/rate
 import { formatRange } from "@/lib/trip-dates";
 import { useToast } from "@/lib/toast";
 import type { Trip, TripDetails } from "@/lib/types";
-import { button, chip, cx, fieldLabel, textInput, textInputBase, textLink } from "@/lib/ui";
+import { button, chip, cx, disclosureIcon, disclosureRow, fieldLabel, textInput, textInputBase, textLink } from "@/lib/ui";
 import { ConfirmSheet } from "./ConfirmSheet";
 import { DateField } from "./DatePicker";
 import { Sheet } from "./Sheet";
@@ -72,6 +72,7 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
   const [ratesLoading, setRatesLoading] = useState(false);
   const [confirmingRates, setConfirmingRates] = useState(false);
   const [endOpen, setEndOpen] = useState(0);
+  const [currenciesOpen, setCurrenciesOpen] = useState(initialSelected.length > 0);
 
   const usedCurrencies = useMemo(() => {
     const used = new Set<string>();
@@ -133,6 +134,7 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
       const nextRates = parsedRates();
       if (!nextRates) {
         toast(t.invalidRate);
+        setCurrenciesOpen(true);
         return null;
       }
       const defaultCurrency = currency && selected.includes(currency) ? currency : selected[0];
@@ -156,8 +158,7 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
   };
 
   const badRange = !!startDate && !!endDate && endDate < startDate;
-  const datesMissing = creating && (!startDate || !endDate);
-  const canSave = name.trim() !== "" && !badRange && !datesMissing && !ratesLoading;
+  const canSave = name.trim() !== "" && !badRange && !ratesLoading;
 
   const save = () => {
     const details = detailsFromForm();
@@ -238,11 +239,14 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
         </button>
       )}
       {badRange && <p className="mx-0.5 mt-2 text-sm text-signal" role="alert">{t.endBeforeStart}</p>}
-      {creating && datesMissing && !badRange && (
-        <p className="mx-0.5 mt-2 text-meta text-ink-soft">{t.datesRequired}</p>
-      )}
+      {creating && !startDate && <p className="mx-0.5 mt-2 text-meta text-ink-soft">{t.datesOptional}</p>}
 
-      <div className={fieldLabel}>{t.currenciesTitle}</div>
+      <details className="group mt-2 border-t border-line" open={currenciesOpen} onToggle={(e) => setCurrenciesOpen(e.currentTarget.open)}>
+      <summary className={disclosureRow}>
+        <span className="flex-1">{t.currenciesTitle}</span>
+        <span className="font-semibold text-ink">{["THB", ...selected].join(", ")}</span>
+        <FontAwesomeIcon icon={faChevronRight} className={disclosureIcon} />
+      </summary>
       {locked ? <p className="mx-0.5 text-sm text-ink-soft">{t.ratesLocked}</p> : (<>
       <p className="mx-0.5 mb-2 text-meta text-ink-soft">{t.currenciesHint}</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t.currenciesTitle}>
@@ -298,6 +302,7 @@ export function TripDetailsSheet({ title, submitLabel, initial, trip, onSubmit, 
         </>
       )}
       </>)}
+      </details>
     </Sheet>
   );
 }

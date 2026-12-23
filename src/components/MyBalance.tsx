@@ -12,12 +12,12 @@ import { button, card, cx, textLink } from "@/lib/ui";
 
 const MAX_ROWS = 3;
 
-/** What the device owner owes or is owed, with a one-tap Pay for the transfers they need to make. */
+/** The transfers the device owner needs to make, each with a one-tap Pay. Money coming in is on Summary. */
 export function MyBalance({ trip, meId, canEdit, onPay }: { trip: Trip; meId: string; canEdit: boolean; onPay: (t: Transfer) => void }) {
   const { t } = useI18n();
   if (trip.expenses.length === 0 && trip.payments.length === 0) return null;
 
-  const mine = settle(trip.members, calcTrip(trip).net).filter((x) => x.from === meId || x.to === meId);
+  const mine = settle(trip.members, calcTrip(trip).net).filter((x) => x.from === meId);
   if (mine.length === 0) return null;
   const name = (id: string) => displayName(trip.members.find((m) => m.id === id), meId, t);
 
@@ -34,7 +34,7 @@ export function MyBalance({ trip, meId, canEdit, onPay }: { trip: Trip; meId: st
                 <b className="font-semibold">{name(x.from)}</b> → <b className="font-semibold">{name(x.to)}</b>
               </span>
               <span className="font-semibold">{baht(x.amount)}</span>
-              {x.from === meId && (canEdit || trip.members.find((m) => m.id === x.to)?.promptPayId) && (
+              {(canEdit || trip.members.find((m) => m.id === x.to)?.promptPayId) && (
                 <button className={cx(button("primary", { compact: true }), "!h-11 !gap-1.5 !px-4")} onClick={() => onPay(x)} aria-label={t.payAria(name(x.to), baht(x.amount))}>
                   <FontAwesomeIcon icon={faQrcode} />{t.pay}
                 </button>

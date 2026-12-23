@@ -146,14 +146,15 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         right={<button className={iconButton} onClick={() => setModal({ kind: "menu" })} aria-label={t.options}><FontAwesomeIcon icon={faEllipsis} /></button>}
       />
 
-      <TripHero trip={trip} totals={c} meId={me.meId} />
+      <TripHero trip={trip} totals={c} meId={me.meId}>
+        <PeopleStrip members={trip.members} meId={me.meId} onOpen={() => setModal({ kind: "members" })} />
+      </TripHero>
       {!owned && <GuestNote sync={api.sync} />}
       {me.needsPrompt && !modal && <WhoAmI members={trip.members} onPick={me.setMe} onSkip={me.skip} />}
       {me.meId && <MyBalance trip={trip} meId={me.meId} canEdit={owned} onPay={setPaying} />}
       {tripUsesFund(trip) && (
         <FundStrip fundLeft={c.fundLeft} canTopUp={owned && !closed} onTopUp={() => setModal({ kind: "topup" })} />
       )}
-      <PeopleStrip members={trip.members} meId={me.meId} canEdit={owned} onOpen={() => setModal({ kind: "members" })} />
       <RecentExpenses trip={trip} fresh={fresh} onEdit={edit} onSeeAll={() => setModal({ kind: "history" })} onAddPeople={() => setModal({ kind: "members" })} canEdit={owned} />
 
       <div className={bottomBar}>

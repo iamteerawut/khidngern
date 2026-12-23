@@ -10,7 +10,7 @@ Add people puts the friends who share a trip onto that trip so expenses can name
 ## How to get to it (user POV)
 
 - On a trip with nobody, choose `Add people`.
-- After someone is already on the trip, choose the `People` row (`Tap to edit`).
+- After someone is already on the trip, choose the people row at the bottom of the balance card (avatars and `1 person`, accessible name `People: 1 person`).
 
 ## Driving it with edge.mjs
 
@@ -22,7 +22,7 @@ Preconditions:
 
 - **Open people from the empty state.** `edge.mjs click "Add people"`. A dialog named `People` appears with a textbox named `Name`.
 - **Add Mali.** `edge.mjs fill "Name" "Mali"`, then `edge.mjs click "Add"`. The dialog lists `Mali`. The textbox is empty again.
-- **Close.** `edge.mjs click "Close"`. The trip page shows `People` and `1 person`.
+- **Close.** `edge.mjs click "Close"`. The trip page shows a row reading `1 person`.
 - **Dismiss the identity prompt.** If a section named `Which one are you?` is showing, `edge.mjs click "Not now"`. The section is gone. This is not the people-add proof.
 - **Confirm persistence.** `edge.mjs storage` to `artifacts/add-people/storage.json`. The JSON for `Harbor weekend` includes a member named `Mali`.
 - **Second entry.** `edge.mjs click "People"`. The same dialog lists `Mali`. `edge.mjs click "Close"`.

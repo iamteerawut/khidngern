@@ -42,8 +42,6 @@ export const currencySelect = cx(
 
 export const scrollRow = "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1.5 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
-/** A label row that holds an action: a full 44px tall so the action is easy to hit and nothing below overlaps it. */
-export const fieldLabelAction = "mx-0.5 mb-1 mt-1.5 flex min-h-11 items-center justify-between text-sm font-medium text-ink-soft";
 export const fieldLabel = "mx-0.5 mb-2 mt-3.5 flex items-center justify-between text-sm font-medium text-ink-soft";
 /** Section titles outrank the day labels and row text beneath them; a second span in the head is a quiet hint. */
 export const sectionHead = "mx-0.5 mb-2 mt-4 flex items-center justify-between text-base font-semibold";
@@ -53,6 +51,10 @@ export const ellipsis = "truncate -my-[3px] py-[3px]";
 export const card = "mb-3 block w-full rounded-[18px] bg-white p-[18px]";
 /** Text link with a 44px-tall hit area that doesn't change the layout (the padding is cancelled by the margin). */
 export const textLink = "-mx-1 -my-2.5 px-1 py-2.5 font-semibold text-jade-deep";
+/** A `<details>` row for things most people rarely need: `disclosureRow` on the summary, `disclosureIcon` on its chevron. */
+export const disclosureRow =
+  "flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-[14px] px-0.5 text-sm font-medium text-ink-soft [&::-webkit-details-marker]:hidden";
+export const disclosureIcon = "text-xs transition-transform group-open:rotate-90 motion-reduce:transition-none";
 export const emptyMsg = "py-7 text-center text-ink-soft";
 
 export const rows = "flex flex-col gap-px overflow-hidden rounded-2xl bg-line";

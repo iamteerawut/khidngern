@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrashCan, faWallet } from "@fortawesome/free-solid-svg-icons";
+import { faChevronRight, faTrashCan, faWallet } from "@fortawesome/free-solid-svg-icons";
 import { useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { dayLabel, fromDateInput, toDateInput } from "@/lib/dates";
@@ -11,11 +11,11 @@ import { buildExpense } from "@/lib/expense-form";
 import { baht } from "@/lib/format";
 import { expenseName, useI18n } from "@/lib/i18n";
 import { tripCurrencyOptions, tripRate } from "@/lib/rates";
-import { selectAllSharers, splitStatus, startingWeights, toggleSharer, weightNumbers, type SplitChoice } from "@/lib/split";
+import { selectAllSharers, splitStatus, splitWho, startingWeights, toggleSharer, weightNumbers, type SplitChoice } from "@/lib/split";
 import { tripUsesFund } from "@/lib/trip-ops";
 import { createStore } from "@/lib/storage/persistent";
 import { FUND, type CategoryId, type Expense, type PayerId, type Trip } from "@/lib/types";
-import { button, chip, cx, fieldLabel, fieldLabelAction, scrollRow, textInput, textInputBase } from "@/lib/ui";
+import { button, chip, cx, disclosureIcon, disclosureRow, fieldLabel, scrollRow, textInput, textInputBase } from "@/lib/ui";
 import { AmountKeys, AmountPad } from "./AmountPad";
 import { CategoryIcon } from "./CategoryIcon";
 import { ConfirmSheet } from "./ConfirmSheet";
@@ -54,6 +54,8 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const [another, setAnother] = useState(() => !editing && addAnotherPref.get());
   const [paidBack, setPaidBack] = useState(!!editing?.paidBack);
   const [showSplit, setShowSplit] = useState(!!editing?.splitMode);
+  const [splitOpen, setSplitOpen] = useState(!!editing?.splitMode);
+  const [moreOpen, setMoreOpen] = useState(!!editing?.paidBack);
   const [savedCount, setSavedCount] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -73,8 +75,22 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   // The same bill logged twice: say so, and let "Add anyway" be the deliberate choice.
   const dup = editing ? undefined : findDuplicate(trip.expenses, { thb, ts: fromDateInput(date) });
   const dateLabel = dayLabel(fromDateInput(date), locale, t);
-  const notePlaceholder = t.notePlaceholder(t.categories[category]);
   const recent = recentNotes(trip.expenses, category, new Set(CATEGORIES.map((k) => t.categories[k.id])));
+
+  // The closed split row has to say who is in and what each owes.
+  const who = splitWho(trip.members.filter((m) => split.includes(m.id)).map((m) => m.name), everyone.length);
+  const splitLine = [
+    who.kind === "everyone" ? t.splitAll : who.kind === "nobody" ? t.nobody : who.kind === "names" ? who.names : t.memberCount(who.count),
+    !splitOk ? t.checkSplit
+      : activeChoice !== "equal" ? t.splitCustom
+      : sharers.length > 1 && thb > 0 ? t.each(baht(thb / sharers.length))
+      : "",
+  ].filter(Boolean).join(" · ");
+
+  /** Brings a row that was just opened into view; `scroll-mt-24` keeps it clear of the pinned amount. */
+  const reveal = (el: HTMLDetailsElement) => {
+    if (el.open) el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
 
   const toggle = (id: string) => {
     const next = toggleSharer(split, typed, choice, id);
@@ -148,16 +164,8 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
         thb={thb}
         currencies={currencies}
         onCurrency={setCurrency}
-        underAmount={
-          <>
-            <Switch checked={paidBack} onChange={setPaidBack} className="mt-0.5">
-              <span className="text-ink">{t.paidBack}</span>
-            </Switch>
-            {paidBack && <p className="mb-1 px-0.5 text-meta text-ink-soft">{t.paidBackHint}</p>}
-          </>
-        }
       >
-        <div className={cx(fieldLabel, "!mb-1.5 !mt-2")}>{t.whoPaid}</div>
+        <div className={cx(fieldLabel, "!mb-1.5 !mt-1")}>{t.whoPaid}</div>
         <div className="flex flex-wrap gap-2">
           {tripUsesFund(trip) && (
             <button className={cx(chip(payer === FUND, "text"), "gap-2")} aria-pressed={payer === FUND} onClick={() => setPayer(FUND)}>
@@ -167,33 +175,38 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
           {trip.members.map((m) => <MemberChip key={m.id} member={m} on={payer === m.id} onClick={() => setPayer(m.id)} />)}
         </div>
 
-        <div className={cx(fieldLabelAction, "!mb-1.5 !mt-1")}>
-          <span>{t.splitWith}</span>
-          <button className="-mx-1 self-stretch px-1 font-semibold text-jade-deep" onClick={selectOrClearAll}>
-            {split.length === everyone.length ? t.clearAll : t.selectAll}
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {trip.members.map((m) => (
-            <MemberChip key={m.id} member={m} on={split.includes(m.id)} onClick={() => toggle(m.id)} />
-          ))}
-        </div>
-        {sharers.length > 1 && !showSplit && (
-          <button type="button" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-jade-deep" onClick={() => setShowSplit(true)}>{t.splitUneven}</button>
-        )}
-        {sharers.length > 1 && showSplit && (
-          <SplitEditor
-            members={trip.members.filter((m) => split.includes(m.id))}
-            choice={choice}
-            onChoice={changeChoice}
-            weights={weights}
-            onWeight={(id, v) => { setTyped({ ...weights, [id]: v }); setTouched(true); }}
-            currency={currency}
-            amount={value}
-            thb={thb}
-          />
-        )}
-        {activeChoice === "equal" && sharers.length > 1 && thb > 0 && <div className="mb-1 mt-1.5 text-center text-sm text-ink-soft">{t.perHead(baht(thb / split.length), split.length)}</div>}
+        <details className="group mt-2 scroll-mt-24 border-t border-line" open={splitOpen} onToggle={(e) => { setSplitOpen(e.currentTarget.open); reveal(e.currentTarget); }}>
+          <summary className={disclosureRow}>
+            <span className="shrink-0">{t.splitWith}</span>
+            <span className={cx("min-w-0 flex-1 text-right font-semibold", splitOk && sharers.length > 0 ? "text-ink" : "text-signal")}>{splitLine}</span>
+            <FontAwesomeIcon icon={faChevronRight} className={disclosureIcon} />
+          </summary>
+          <div className="flex flex-wrap gap-2">
+            {trip.members.map((m) => (
+              <MemberChip key={m.id} member={m} on={split.includes(m.id)} onClick={() => toggle(m.id)} />
+            ))}
+          </div>
+          <div className="flex justify-between gap-3">
+            <button type="button" className="min-h-11 text-sm font-semibold text-jade-deep" onClick={selectOrClearAll}>
+              {split.length === everyone.length ? t.clearAll : t.selectAll}
+            </button>
+            {sharers.length > 1 && !showSplit && (
+              <button type="button" className="min-h-11 text-sm font-semibold text-jade-deep" onClick={() => setShowSplit(true)}>{t.splitUneven}</button>
+            )}
+          </div>
+          {sharers.length > 1 && showSplit && (
+            <SplitEditor
+              members={trip.members.filter((m) => split.includes(m.id))}
+              choice={choice}
+              onChoice={changeChoice}
+              weights={weights}
+              onWeight={(id, v) => { setTyped({ ...weights, [id]: v }); setTouched(true); }}
+              currency={currency}
+              amount={value}
+              thb={thb}
+            />
+          )}
+        </details>
 
         <div className={cx(scrollRow, "mt-2")} role="group">
           {CATEGORIES.map((k) => (
@@ -202,8 +215,8 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
             </button>
           ))}
         </div>
-        <div className="mb-1 mt-2 flex items-stretch gap-2">
-          <input className={textInput} aria-label={notePlaceholder} placeholder={notePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="mb-1 mt-1 flex items-stretch gap-2">
+          <input className={textInput} aria-label={t.notePlaceholder} placeholder={t.notePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
           <DateField
             value={date}
             onChange={setDate}
@@ -214,7 +227,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
         </div>
         {paidBack && <p className="mb-1 text-meta text-ink-soft">{t.paidBackDate}</p>}
         {!name.trim() && recent.length > 0 && (
-          <div className={cx(scrollRow, "mt-1")} role="group" aria-label={t.recentNotes}>
+          <div className={cx(scrollRow, "mt-2")} role="group" aria-label={t.recentNotes}>
             {recent.map((e) => (
               <button
                 key={e.id}
@@ -227,7 +240,17 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
           </div>
         )}
 
-        {!editing && <Switch checked={another} onChange={(v) => { setAnother(v); addAnotherPref.set(v); }} className="mt-1">{t.addAnother}</Switch>}
+        <details className="group scroll-mt-24 border-t border-line" open={moreOpen} onToggle={(e) => { setMoreOpen(e.currentTarget.open); reveal(e.currentTarget); }}>
+          <summary className={disclosureRow}>
+            <span className="flex-1">{t.moreOptions}</span>
+            <FontAwesomeIcon icon={faChevronRight} className={disclosureIcon} />
+          </summary>
+          <Switch checked={paidBack} onChange={setPaidBack} className="!mt-0">
+            <span className="text-ink">{t.paidBack}</span>
+          </Switch>
+          {paidBack && <p className="mb-1 px-0.5 text-meta text-ink-soft">{t.paidBackHint}</p>}
+          {!editing && <Switch checked={another} onChange={(v) => { setAnother(v); addAnotherPref.set(v); }} className="!mt-0">{t.addAnother}</Switch>}
+        </details>
         {editing && (
           <button className={button("danger", { block: true })} onClick={() => setConfirmDelete(true)}>
             <FontAwesomeIcon icon={faTrashCan} /> {t.deleteExpense}

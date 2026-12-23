@@ -21,9 +21,7 @@ interface Props {
   thb: number;
   currencies: { code: string; rate: number }[];
   onCurrency: (code: string) => void;
-  /** Sits under the amount. Used for a choice that changes what the number means. */
-  underAmount?: ReactNode;
-  /** Who paid, the split, and the note. The keypad stays after these. */
+  /** The rest of the form, scrolling under the amount. */
   children?: ReactNode;
 }
 
@@ -31,7 +29,7 @@ interface Props {
 export function AmountKeys({ onAmount }: { onAmount: Dispatch<SetStateAction<string>> }) {
   const { t } = useI18n();
   return (
-    <div className="grid grid-cols-4 gap-1.5 @min-[360px]/sheet:grid-cols-6 @min-[640px]/sheet:grid-cols-12">
+    <div className="grid grid-cols-3 gap-1.5 [@media(max-height:700px)]:grid-cols-6 @min-[640px]/sheet:grid-cols-12">
       {KEYS.map((k) => (
         <button
           key={k}
@@ -47,8 +45,8 @@ export function AmountKeys({ onAmount }: { onAmount: Dispatch<SetStateAction<str
   );
 }
 
-/** Currency dropdown, the big amount, and the conversion note. A physical keyboard works too. */
-export function AmountPad({ amount, onAmount, currency, rate, thb, currencies, onCurrency, underAmount, children }: Props) {
+/** The big amount, with the currency menu and rate only when there is something to choose or convert. A physical keyboard works too. */
+export function AmountPad({ amount, onAmount, currency, rate, thb, currencies, onCurrency, children }: Props) {
   const { t } = useI18n();
 
   useEffect(() => {
@@ -65,9 +63,9 @@ export function AmountPad({ amount, onAmount, currency, rate, thb, currencies, o
     <div>
       <div className="sticky top-0 z-5 -mx-4 bg-mist px-4 pb-1">
         <div className="flex items-center gap-2">
-          <CurrencySelect compact value={currency} options={currencies} onChange={onCurrency} />
+          {currencies.length > 1 && <CurrencySelect compact value={currency} options={currencies} onChange={onCurrency} />}
           <div
-            className={cx("flex min-h-14 min-w-0 flex-1 items-center justify-end gap-2 font-bold tracking-tight", amount.length > 9 ? "text-2xl" : amount.length > 7 ? "text-3xl" : "text-4xl")}
+            className={cx("flex min-h-16 min-w-0 flex-1 items-center gap-2 font-bold tracking-tight", currencies.length > 1 ? "justify-end" : "justify-center", amount.length > 9 ? "text-2xl" : amount.length > 7 ? "text-3xl" : "text-5xl")}
             aria-live="polite"
           >
             <span className="text-[0.65em] font-medium text-ink-soft">{getCurrency(currency).sym}</span>
@@ -76,11 +74,12 @@ export function AmountPad({ amount, onAmount, currency, rate, thb, currencies, o
             </span>
           </div>
         </div>
-        <div className="text-center text-sm text-sun-ink">
-          {t.rateNote(currency, rate)}
-          {currency !== "THB" && thb > 0 && <> · ≈ {baht(thb)}</>}
-        </div>
-        {underAmount}
+        {currency !== "THB" && (
+          <div className="text-center text-sm text-sun-ink">
+            {t.rateNote(currency, rate)}
+            {thb > 0 && <> · ≈ {baht(thb)}</>}
+          </div>
+        )}
       </div>
       {children}
     </div>

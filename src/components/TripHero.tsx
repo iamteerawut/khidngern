@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { settle, type TripTotals } from "@/lib/calc";
 import { localeTag } from "@/lib/dates";
 import { baht } from "@/lib/format";
@@ -7,10 +9,10 @@ import { useI18n } from "@/lib/i18n";
 import { displayName } from "@/lib/me";
 import { formatRange, tripProgress } from "@/lib/trip-dates";
 import type { Trip } from "@/lib/types";
-import { card, cx } from "@/lib/ui";
+import { card, cx, textLink } from "@/lib/ui";
 
-/** The balance first, then the smaller trip total. Categories live on the summary receipt. */
-export function TripHero({ trip, totals, meId }: { trip: Trip; totals: TripTotals; meId: string | null }) {
+/** The balance first, then the smaller trip total, then whatever is passed in (the people row). */
+export function TripHero({ trip, totals, meId, children }: { trip: Trip; totals: TripTotals; meId: string | null; children?: ReactNode }) {
   const { t, locale } = useI18n();
   const { total } = totals;
   const hasActivity = trip.expenses.length > 0 || trip.payments.length > 0;
@@ -40,8 +42,11 @@ export function TripHero({ trip, totals, meId }: { trip: Trip; totals: TripTotal
       {hasActivity && meId && (
         <>
           <div className="text-sm text-ink-soft">{t.yourBalance}</div>
-          <div className={cx("mb-3 mt-0.5 text-3xl font-bold tracking-tight", even || net > 0 ? "text-jade-deep" : "text-signal")}>
+          <div className={cx("mt-0.5 text-3xl font-bold tracking-tight", even || net > 0 ? "text-jade-deep" : "text-signal")}>
             {even ? t.youAreEven : net > 0 ? t.youGetBack(baht(net)) : t.youOwe(baht(-net))}
+          </div>
+          <div className="mb-3 mt-1 text-sm">
+            {transfers.length > 0 && <Link href={`/trips/${trip.id}/summary`} className={textLink}>{t.seeWhoPays}</Link>}
           </div>
         </>
       )}
@@ -73,6 +78,7 @@ export function TripHero({ trip, totals, meId }: { trip: Trip; totals: TripTotal
           <div className="mt-0.5 text-4xl font-bold tracking-tight">{baht(total)}</div>
         </>
       )}
+      {children}
     </div>
   );
 }

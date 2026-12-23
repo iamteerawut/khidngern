@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { expenseShares, selectAllSharers, splitStatus, startingWeights, toggleSharer, weightNumbers } from "./split.ts";
+import { expenseShares, selectAllSharers, splitStatus, splitWho, startingWeights, toggleSharer, weightNumbers } from "./split.ts";
 
 const sum = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
@@ -81,4 +81,12 @@ test("toggling a sharer keeps a custom split's numbers in step", () => {
   assert.deepEqual(toggleSharer(["a"], { a: "1" }, "shares", "b"), { split: ["a", "b"], typed: { a: "1", b: "1" } });
   assert.deepEqual(toggleSharer(["a"], { a: "50" }, "percent", "b"), { split: ["a", "b"], typed: { a: "50", b: "0" } });
   assert.deepEqual(toggleSharer(["a", "b"], { a: "1", b: "2" }, "shares", "a"), { split: ["b"], typed: { b: "2" } });
+});
+
+test("a closed split row says who is in it without opening it", () => {
+  assert.deepEqual(splitWho(["Ann", "Noi", "Ton"], 3), { kind: "everyone" });
+  assert.deepEqual(splitWho([], 3), { kind: "nobody" });
+  assert.deepEqual(splitWho(["Ann"], 1), { kind: "names", names: "Ann" });
+  assert.deepEqual(splitWho(["Ann", "Noi"], 5), { kind: "names", names: "Ann, Noi" });
+  assert.deepEqual(splitWho(["Ann", "Noi", "Ton"], 5), { kind: "count", count: 3 });
 });
