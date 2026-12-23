@@ -16,9 +16,9 @@ The covered code is:
 
 A change to those functions, or to a caller that depends on their results (`TripHero`, `MyBalance`, `SettleSection`, `summary/page.tsx`), needs this check. A change only to copy, layout, or the share Worker does not.
 
-Sync commit: `636b708d715d043f00ad555ec58447cf0f79b671`
+Sync commit: `1af2a978b3f21190ce0e9e76776ff04d28ad31ff`
 
-That is the commit at which those three functions last matched this check. If `git diff 636b708d715d043f00ad555ec58447cf0f79b671 -- src/lib/calc.ts src/lib/split.ts` is not empty, the check is stale. Re-read the functions, update the check so it still describes them, run it, and only then move the sync commit in this file and in `check.test.ts`.
+That is the commit at which those three functions last matched this check. If `git diff 1af2a978b3f21190ce0e9e76776ff04d28ad31ff -- src/lib/calc.ts src/lib/split.ts` is not empty, the check is stale. Re-read the functions, update the check so it still describes them, run it, and only then move the sync commit in this file and in `check.test.ts`.
 
 ## Run
 
