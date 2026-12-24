@@ -19,6 +19,8 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome.
 
 ## Run it
 
+Use Node.js 26. `npm run typecheck` generates Next.js route types first, then runs `tsc`.
+
 ```bash
 npm install
 npm run dev      # http://localhost:3000
