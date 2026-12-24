@@ -10,7 +10,7 @@
  * Bump VERSION to drop old caches. PAGES must match the name used in src/lib/offline.ts.
  */
 const TRIP_PAGE = /^\/trips\/([0-9a-f-]{36})(\/(?:summary|report))?$/;
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 

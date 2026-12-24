@@ -27,8 +27,8 @@ export function PersonCard({ member, isMe, net, paid, share }: Props) {
       <div className="flex items-start gap-3">
         <Avatar member={member} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-start justify-between gap-2">
-            <span className={`${ellipsis} font-bold`}>
+          <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+            <span className={`${ellipsis} max-w-full font-bold`}>
               {member.name}{isMe && <span className="ml-1.5 text-sm font-medium text-ink-soft">({t.you})</span>}
             </span>
             <span className={cx(badge, ahead ? "bg-jade-soft text-jade-deep" : behind ? "bg-signal-soft text-signal" : "bg-mist text-ink-soft")}>

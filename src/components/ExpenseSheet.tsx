@@ -36,6 +36,8 @@ interface Props {
   meId?: string | null;
 }
 
+const disclosureSection = "group scroll-mt-10 border-t border-line [@media(min-height:680px)]:scroll-mt-48";
+const memberRow = "flex flex-wrap gap-2 [&>button]:max-w-full [&>button]:[overflow-wrap:anywhere]";
 const addAnotherPref = createStore("khidngern.addAnother", false);
 
 export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }: Props) {
@@ -43,7 +45,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const [start] = useState(() => editing ?? newExpenseDefaults(trip, meId));
   const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
   const [currency, setCurrency] = useState(start.currency);
-  const [category, setCategory] = useState<CategoryId>(editing?.category ?? "food");
+  const [category, setCategory] = useState<CategoryId>(editing?.category ?? "other");
   const [name, setName] = useState(editing && expenseName(editing, t) !== t.categories[editing.category] ? editing.name : "");
   const [payer, setPayer] = useState<PayerId>(start.payer);
   const [split, setSplit] = useState<string[]>(start.split);
@@ -55,6 +57,7 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const [paidBack, setPaidBack] = useState(!!editing?.paidBack);
   const [showSplit, setShowSplit] = useState(!!editing?.splitMode);
   const [splitOpen, setSplitOpen] = useState(!!editing?.splitMode);
+  const [detailsOpen, setDetailsOpen] = useState(!!editing);
   const [moreOpen, setMoreOpen] = useState(!!editing?.paidBack);
   const [savedCount, setSavedCount] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -71,23 +74,18 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
   const activeChoice: SplitChoice = onePerson ? "equal" : choice;
   const weights = activeChoice === "amount" && !touched ? startingWeights("amount", sharers, value) : typed;
   const splitOk = activeChoice === "equal" || splitStatus(activeChoice, weightNumbers(weights, sharers), sharers, value).ok;
-  const canSave = thb > 0 && split.length > 0 && !!date && splitOk;
+  const canSave = thb > 0 && sharers.length > 0 && !!date && splitOk;
   // The same bill logged twice: say so, and let "Add anyway" be the deliberate choice.
   const dup = editing ? undefined : findDuplicate(trip.expenses, { thb, ts: fromDateInput(date) });
   const dateLabel = dayLabel(fromDateInput(date), locale, t);
-  const recent = recentNotes(trip.expenses, category, new Set(CATEGORIES.map((k) => t.categories[k.id])));
+  const recent = detailsOpen && !name.trim() ? recentNotes(trip.expenses, category, new Set(CATEGORIES.map((k) => t.categories[k.id]))) : [];
 
-  // The closed split row has to say who is in and what each owes.
   const who = splitWho(trip.members.filter((m) => split.includes(m.id)).map((m) => m.name), everyone.length);
-  const splitLine = [
-    who.kind === "everyone" ? t.splitAll : who.kind === "nobody" ? t.nobody : who.kind === "names" ? who.names : t.memberCount(who.count),
-    !splitOk ? t.checkSplit
-      : activeChoice !== "equal" ? t.splitCustom
-      : sharers.length > 1 && thb > 0 ? t.each(baht(thb / sharers.length))
-      : "",
-  ].filter(Boolean).join(" · ");
+  const splitLine = who.kind === "everyone" ? t.splitAll : who.kind === "nobody" ? t.nobody : who.kind === "names" ? who.names : t.memberCount(who.count);
+  const preview = !splitOk || !sharers.length ? t.checkSplit
+    : activeChoice !== "equal" ? t.splitCustom
+    : t.each(baht(thb / sharers.length));
 
-  /** Brings a row that was just opened into view; `scroll-mt-24` keeps it clear of the pinned amount. */
   const reveal = (el: HTMLDetailsElement) => {
     if (el.open) el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
@@ -164,9 +162,15 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
         thb={thb}
         currencies={currencies}
         onCurrency={setCurrency}
+        preview={
+          <div role="status" className={cx("sticky top-0 z-5 flex flex-wrap items-center justify-center gap-x-2 rounded-xl bg-jade-soft px-2 py-1.5 text-sm", splitOk && sharers.length ? "text-jade-deep" : "text-signal")}>
+            <span>{t.memberCount(sharers.length)}</span>
+            <strong className="text-base tabular-nums">{preview}</strong>
+          </div>
+        }
       >
         <div className={cx(fieldLabel, "!mb-1.5 !mt-1")}>{t.whoPaid}</div>
-        <div className="flex flex-wrap gap-2">
+        <div className={memberRow}>
           {tripUsesFund(trip) && (
             <button className={cx(chip(payer === FUND, "text"), "gap-2")} aria-pressed={payer === FUND} onClick={() => setPayer(FUND)}>
               <FontAwesomeIcon icon={faWallet} className="text-ink-soft" /> {t.fund}
@@ -175,13 +179,13 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
           {trip.members.map((m) => <MemberChip key={m.id} member={m} on={payer === m.id} onClick={() => setPayer(m.id)} />)}
         </div>
 
-        <details className="group mt-2 scroll-mt-24 border-t border-line" open={splitOpen} onToggle={(e) => { setSplitOpen(e.currentTarget.open); reveal(e.currentTarget); }}>
+        <details className={cx(disclosureSection, "mt-2")} open={splitOpen} onToggle={(e) => { if (!splitOpen) reveal(e.currentTarget); setSplitOpen(e.currentTarget.open); }}>
           <summary className={disclosureRow}>
             <span className="shrink-0">{t.splitWith}</span>
-            <span className={cx("min-w-0 flex-1 text-right font-semibold", splitOk && sharers.length > 0 ? "text-ink" : "text-signal")}>{splitLine}</span>
+            <span className={cx("min-w-0 flex-1 text-right [overflow-wrap:anywhere] font-semibold", splitOk && sharers.length > 0 ? "text-ink" : "text-signal")}>{splitLine}</span>
             <FontAwesomeIcon icon={faChevronRight} className={disclosureIcon} />
           </summary>
-          <div className="flex flex-wrap gap-2">
+          <div className={memberRow}>
             {trip.members.map((m) => (
               <MemberChip key={m.id} member={m} on={split.includes(m.id)} onClick={() => toggle(m.id)} />
             ))}
@@ -208,43 +212,52 @@ export function ExpenseSheet({ trip, editing, onSave, onDelete, onClose, meId }:
           )}
         </details>
 
-        <div className={cx(scrollRow, "mt-2")} role="group">
-          {CATEGORIES.map((k) => (
-            <button key={k.id} className={cx(chip(category === k.id, "text"), "gap-2")} aria-pressed={category === k.id} onClick={() => setCategory(k.id)}>
-              <CategoryIcon category={k} /> {t.categories[k.id]}
-            </button>
-          ))}
-        </div>
-        <div className="mb-1 mt-1 flex items-stretch gap-2">
-          <input className={textInput} aria-label={t.notePlaceholder} placeholder={t.notePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
-          <DateField
-            value={date}
-            onChange={setDate}
-            display={dateLabel}
-            aria-label={`${t.date}: ${dateLabel}`}
-            className={cx(textInputBase, "flex shrink-0 items-center gap-2 px-3.5 font-medium", paidBack && "ring-2 ring-jade")}
-          />
-        </div>
-        {paidBack && <p className="mb-1 text-meta text-ink-soft">{t.paidBackDate}</p>}
-        {!name.trim() && recent.length > 0 && (
-          <div className={cx(scrollRow, "mt-2")} role="group" aria-label={t.recentNotes}>
-            {recent.map((e) => (
-              <button
-                key={e.id}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-white px-3.5 text-sm font-medium text-ink-soft"
-                onClick={() => { setName(e.name); setCategory(e.category); }}
-              >
-                {e.name}
+        <details className={disclosureSection} open={detailsOpen} onToggle={(e) => { if (!detailsOpen) reveal(e.currentTarget); setDetailsOpen(e.currentTarget.open); }}>
+          <summary className={disclosureRow}>
+            <span className="shrink-0">{t.categoryAndNote}</span>
+            <span className="min-w-0 flex-1 truncate text-right">{[category !== "other" && t.categories[category], name.trim()].filter(Boolean).join(" · ") || t.optional}</span>
+            <FontAwesomeIcon icon={faChevronRight} className={disclosureIcon} />
+          </summary>
+          <div className={scrollRow} role="group" aria-label={t.filterByCategory}>
+            {CATEGORIES.map((k) => (
+              <button key={k.id} className={cx(chip(category === k.id, "text"), "gap-2")} aria-pressed={category === k.id} onClick={() => setCategory(k.id)}>
+                <CategoryIcon category={k} /> {t.categories[k.id]}
               </button>
             ))}
           </div>
-        )}
+          <input className={textInput} aria-label={t.notePlaceholder} placeholder={t.notePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
+          {recent.length > 0 && (
+            <div className={cx(scrollRow, "mt-2")} role="group" aria-label={t.recentNotes}>
+              {recent.map((e) => (
+                <button
+                  key={e.id}
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-white px-3.5 text-sm font-medium text-ink-soft"
+                  onClick={() => { setName(e.name); setCategory(e.category); }}
+                >
+                  {e.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </details>
 
-        <details className="group scroll-mt-24 border-t border-line" open={moreOpen} onToggle={(e) => { setMoreOpen(e.currentTarget.open); reveal(e.currentTarget); }}>
+        <details className={disclosureSection} open={moreOpen} onToggle={(e) => { if (!moreOpen) reveal(e.currentTarget); setMoreOpen(e.currentTarget.open); }}>
           <summary className={disclosureRow}>
             <span className="flex-1">{t.moreOptions}</span>
+            <span className="text-right">{paidBack && t.paidBackShort + " · "}{dateLabel}</span>
             <FontAwesomeIcon icon={faChevronRight} className={disclosureIcon} />
           </summary>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="text-sm font-medium">{t.date}</span>
+            <DateField
+              value={date}
+              onChange={setDate}
+              display={dateLabel}
+              aria-label={`${t.date}: ${dateLabel}`}
+              className={cx(textInputBase, "flex shrink-0 items-center gap-2 px-3.5 font-medium", paidBack && "ring-2 ring-jade")}
+            />
+          </div>
+          {paidBack && <p className="mb-1 text-meta text-ink-soft">{t.paidBackDate}</p>}
           <Switch checked={paidBack} onChange={setPaidBack} className="!mt-0">
             <span className="text-ink">{t.paidBack}</span>
           </Switch>

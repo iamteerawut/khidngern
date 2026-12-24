@@ -6,7 +6,7 @@ import { baht } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { formatPromptPayId, maskPromptPayId, parsePromptPayId, promptPayPayload } from "@/lib/promptpay";
 import type { ToastAction } from "@/lib/toast";
-import { withPayment, withPromptPayId } from "@/lib/trip-ops";
+import { withoutPayment, withPayment, withPromptPayId } from "@/lib/trip-ops";
 import type { Trip } from "@/lib/types";
 import { button, fieldLabel, textInput } from "@/lib/ui";
 import { QrCode } from "./QrCode";
@@ -39,34 +39,36 @@ export function PayQrSheet({ trip, transfer, update, toast, canEdit, onClose }: 
   };
 
   const markPaid = () => {
-    update((tr) => withPayment(tr, { id: crypto.randomUUID(), from: from.id, to: to.id, amount, ts: Date.now() }));
-    toast(t.paymentRecorded);
+    const id = crypto.randomUUID();
+    update((tr) => withPayment(tr, { id, from: from.id, to: to.id, amount, ts: Date.now() }));
+    toast(t.paymentRecorded, { label: t.paymentUndo, run: () => update((tr) => withoutPayment(tr, id)) });
     onClose();
   };
 
   return (
     <Sheet
-      title={t.payTo(to.name)}
+      title={t.paymentDetails}
       onClose={onClose}
       footer={
         canEdit ? (
           <>
+            <p className="mb-2 text-center text-meta text-ink-soft">{t.manualPayment}</p>
             <button className={button("primary", { block: true })} onClick={markPaid}>{t.markPaid}</button>
-            <p className="mt-2 text-center text-meta text-ink-soft">{t.cashHint}</p>
           </>
         ) : undefined
       }
     >
       <div className="mb-3 text-center">
-        <div className="text-4xl font-bold tracking-tight">{baht(amount)}</div>
-        <div className="text-sm text-ink-soft">{from.name} → {to.name}</div>
+        <div className="text-[clamp(1.5rem,7.5vw,2.25rem)] font-bold tracking-tight [overflow-wrap:anywhere]">{baht(amount)}</div>
+        <div className="font-semibold [overflow-wrap:anywhere]">{from.name} → {to.name}</div>
       </div>
 
       {to.promptPayId ? (
-        <div className="mx-auto flex w-fit flex-col items-center gap-2 rounded-2xl border border-line bg-white p-3">
+        <div className="mx-auto flex w-fit max-w-full text-center [&>svg]:h-auto [&>svg]:max-w-full flex-col items-center gap-2 rounded-2xl border border-line bg-white p-3">
           <QrCode value={promptPayPayload(to.promptPayId, amount)} label={`${t.promptPay} ${to.name} ${baht(amount)}`} />
           <div className="text-sm font-medium">{t.promptPay} · {maskPromptPayId(to.promptPayId)}</div>
           <div className="text-meta text-ink-soft">{t.scanToPay}</div>
+          <p className="max-w-64 text-meta text-sun-ink">{t.checkRecipient}</p>
         </div>
       ) : (
         <div className="rounded-2xl border-[1.5px] border-dashed border-line bg-white p-4">
@@ -75,7 +77,7 @@ export function PayQrSheet({ trip, transfer, update, toast, canEdit, onClose }: 
             <>
               <label className={fieldLabel} htmlFor="pp-id">{t.promptPay}</label>
               <div className="flex items-stretch gap-2">
-                <input id="pp-id" className={textInput} inputMode="numeric" placeholder={formatPromptPayId("0812345678")} value={draft}
+                <input id="pp-id" className={`min-w-0 ${textInput}`} inputMode="numeric" placeholder={formatPromptPayId("0812345678")} value={draft}
                   onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveId()} />
                 <button className={button("white", { compact: true })} onClick={saveId}>{t.savePromptPay}</button>
               </div>

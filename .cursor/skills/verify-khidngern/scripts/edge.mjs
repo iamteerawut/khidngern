@@ -129,14 +129,14 @@ async function open(url) {
         }
       } else {
         text = await evaluate("document.body ? document.body.innerText : ''");
-        if (typeof text === "string" && text.includes("My trips")) break;
+        if (typeof text === "string" && text.includes("New trip")) break;
       }
     } catch {
       // the document is still navigating
     }
     await new Promise((r) => setTimeout(r, 300));
   }
-  if (!String(text).includes("My trips")) {
+  if (!String(text).includes("New trip")) {
     killPid(child.pid);
     console.error("FAIL the trip list did not become usable");
     process.exit(1);

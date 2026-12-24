@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { isOwner } from "./access";
-import { fetchRemoteTrip } from "./remote";
+import { readSnapshot } from "./remote";
 import { useToast } from "./toast";
+import { keepDocumentTitle, tripDocumentTitle } from "./trip-title";
 import { useTrips } from "./trips-context";
 import type { Trip } from "./types";
 import { useGuestSync } from "./use-share";
 
-type LoadState = "loading" | "ready" | "missing";
+type LoadState = "loading" | "ready" | "missing" | "revoked";
 
 /** One trip by id, with actions bound to it. */
 export function useTrip(id: string) {
@@ -16,22 +17,28 @@ export function useTrip(id: string) {
   const toast = useToast();
   const trip = trips.find((x) => x.id === id);
   const sync = useGuestSync(id, !!trip && !isOwner(trip), refreshGuest);
-  const [missId, setMissId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!trip) return;
+    return keepDocumentTitle(tripDocumentTitle(trip.name));
+  }, [trip]);
+  const [miss, setMiss] = useState<{ id: string; status: "missing" | "revoked" }>();
 
   useEffect(() => {
     if (!ready || trip) return;
     let cancelled = false;
-    void fetchRemoteTrip(id).then((incoming) => {
+    void readSnapshot(id).then((incoming) => {
       if (cancelled) return;
-      if (incoming) importTrip(incoming.trip);
-      else setMissId(id);
+      if (incoming && incoming !== "revoked") {
+        if (importTrip(incoming.trip) === "failed") setMiss({ id, status: "missing" });
+      }
+      else setMiss({ id, status: incoming === "revoked" ? "revoked" : "missing" });
     });
     return () => {
       cancelled = true;
     };
   }, [ready, trip, id, importTrip]);
 
-  const status: LoadState = trip ? "ready" : !ready || missId !== id ? "loading" : "missing";
+  const status: LoadState = trip ? "ready" : !ready || miss?.id !== id ? "loading" : miss.status;
 
   return {
     trip,

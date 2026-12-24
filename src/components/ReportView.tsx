@@ -45,7 +45,7 @@ export function ReportView({ trip }: { trip: Trip }) {
 
       <section className={section}>
         <p className="text-sm text-ink-soft">{t.totalSpent}</p>
-        <p className="text-4xl font-bold">{baht(c.total)}</p>
+        <p className="text-2xl font-bold min-[420px]:text-4xl">{baht(c.total)}</p>
         <p className="text-sm text-ink-soft">
           {t.memberCount(trip.members.length)} · {t.average} {baht(trip.members.length ? c.total / trip.members.length : 0)} {t.perPerson}
         </p>

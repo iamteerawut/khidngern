@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fetchRemoteTrip } from "./remote";
+import { liveUrl, watchTrip } from "./live-trip";
+import { readSnapshot, tripSyncUrl } from "./remote";
 import { publishShared, shareStore, syncedStore, type ShareRecord } from "./share";
 import type { Trip } from "./types";
 
@@ -24,9 +25,19 @@ export function useAutoPublish(trips: Trip[]) {
       queue.current = queue.current.then(publishShared).catch(() => {});
     };
     const timer = setTimeout(run, 1000);
+    // A transient failure (including 429) need not wait for another edit.
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      clearTimeout(retry);
+      const pending = Object.values(shareStore.get()).some((r) => r.failed && !r.conflict && !r.revoked);
+      if (pending && navigator.onLine && !document.hidden) retry = setTimeout(run, 65_000);
+    };
+    const unsubscribe = shareStore.subscribe(schedule);
     const stop = onReturn(run);
     return () => {
       clearTimeout(timer);
+      clearTimeout(retry);
+      unsubscribe();
       stop();
     };
   }, [trips]);
@@ -44,22 +55,39 @@ export function useShareRecord(id: string) {
 }
 
 export interface GuestSync {
+  revoked?: boolean;
   /** The last check for a newer copy did not get through. */
   failed: boolean;
   /** When the copy on screen was published. */
   publishedAt?: number;
 }
 
-/** For a view-only trip: fetches the owner's latest copy on opening it and on returning to the app. */
+/** Only a visible view-only trip needs a live subscription. */
 export function useGuestSync(id: string, guest: boolean, apply: (trip: Trip) => void): GuestSync | undefined {
   const [state, setState] = useState<GuestSync & { id: string }>();
   useEffect(() => {
     if (!guest) return;
-    let live = true;
+    let revoked = false;
+    let stop: (() => void) | undefined;
+    let request: AbortController | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const check = async () => {
-      if (document.visibilityState === "hidden") return;
-      const remote = await fetchRemoteTrip(id);
-      if (!live) return;
+      clearTimeout(retry);
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      const timeout = setTimeout(() => controller.abort(), 15_000);
+      const remote = await readSnapshot(id, fetch, controller.signal);
+      clearTimeout(timeout);
+      if (request !== controller) return;
+      request = undefined;
+      if (remote === "revoked") {
+        revoked = true;
+        stop?.();
+        setState({ id, failed: false, revoked: true, publishedAt: syncedStore.get()[id] });
+        return;
+      }
+      if (!remote) retry = setTimeout(check, 60_000);
       // A slower, older answer must not replace a newer copy.
       if (remote && remote.publishedAt >= (syncedStore.get()[id] ?? 0)) {
         syncedStore.set({ ...syncedStore.get(), [id]: remote.publishedAt });
@@ -67,11 +95,32 @@ export function useGuestSync(id: string, guest: boolean, apply: (trip: Trip) => 
       }
       setState({ id, failed: !remote, publishedAt: syncedStore.get()[id] });
     };
-    void check();
-    const stop = onReturn(() => void check());
+    const pause = () => {
+      stop?.();
+      stop = undefined;
+      clearTimeout(retry);
+      request?.abort();
+      request = undefined;
+    };
+    const offline = () => {
+      if (revoked) return;
+      pause();
+      setState({ id, failed: true, publishedAt: syncedStore.get()[id] });
+    };
+    const resume = () => {
+      if (revoked) return;
+      if (!navigator.onLine) return offline();
+      pause();
+      if (document.visibilityState === "hidden") return;
+      stop = watchTrip(liveUrl(tripSyncUrl(id), location.origin), check);
+    };
+    resume();
+    const unsubscribe = onReturn(resume);
+    window.addEventListener("offline", offline);
     return () => {
-      live = false;
-      stop();
+      unsubscribe();
+      window.removeEventListener("offline", offline);
+      pause();
     };
   }, [id, guest, apply]);
   return guest && state?.id === id ? state : undefined;

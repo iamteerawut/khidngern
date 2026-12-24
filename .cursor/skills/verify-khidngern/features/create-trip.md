@@ -5,7 +5,7 @@ Create a trip lets a person name a trip, optionally pick its dates, and see that
 ## Sub-features
 
 - `create-open` opens a blank trip form from the trip list.
-- `create-save` stores a named trip with a start and end date.
+- `create-save` stores a named trip. Dates are optional.
 - `create-list` shows that trip again after returning home.
 
 ## How to get to it (user POV)
@@ -17,7 +17,7 @@ Create a trip lets a person name a trip, optionally pick its dates, and see that
 Preconditions:
 
 - Doctor prints `OK` for the port in the launch READY line.
-- `edge.mjs open` of that URL has finished, and a snapshot shows `My trips` and `No trips yet`.
+- `edge.mjs open` of that URL has finished, and a snapshot shows `New trip` and `No trips yet`.
 - No trip is named `Harbor weekend`.
 
 - **Open the form.** Choose `New trip`. `edge.mjs click "New trip"`. A dialog named `New trip` appears with a textbox named `Trip name`.
@@ -31,6 +31,7 @@ Preconditions:
 ## Gotchas
 
 - `Create trip` stays disabled until the name is non-empty. Dates are optional. An end date before the start date shows `The end date is before the start date` and also blocks save.
+- A new trip needs only a name. The start and end date steps below are optional.
 - Picking the start date opens the end-date popover on its own. Click `Today` once more for the end. Do not click `Create trip` while a calendar is still open.
 - The visible shell can be Thai until `khidngern.locale` is `"en"`. The names in this file are the English ones.
 - A heading on the new trip page is not enough. The list after `Back` and the stored JSON have to show the same name.

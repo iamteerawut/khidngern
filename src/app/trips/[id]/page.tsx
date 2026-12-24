@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faChartPie, faEllipsis, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faChartPie, faEllipsis, faPlus, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { PayQrSheet } from "@/components/PayQrSheet";
 import { PeopleStrip } from "@/components/PeopleStrip";
 import { RecentExpenses } from "@/components/RecentExpenses";
+import { StorageNotice } from "@/components/StorageNotice";
 import { TopupSheet } from "@/components/TopupSheet";
 import { TripDetailsSheet } from "@/components/TripDetailsSheet";
 import { TripHero } from "@/components/TripHero";
@@ -28,8 +29,7 @@ import { isOwner } from "@/lib/access";
 import { calcTrip, type Transfer } from "@/lib/calc";
 import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
-import { publishTrip } from "@/lib/remote";
-import { markShared } from "@/lib/share";
+import { shareNow } from "@/lib/share";
 import { useShareRecord } from "@/lib/use-share";
 import { encodeTripText, serializeTrip, tripBackupFileName } from "@/lib/trip-json";
 import { useMe } from "@/lib/me";
@@ -48,7 +48,7 @@ export default function TripPage() {
   const { id } = useParams<{ id: string }>();
   const api = useTrip(id);
   useOfflineTripPages(id, !!api.trip);
-  return api.trip ? <TripScreen id={id} trip={api.trip} api={api} /> : <TripUnavailable loading={api.status === "loading"} />;
+  return api.trip ? <TripScreen id={id} trip={api.trip} api={api} /> : <TripUnavailable revoked={api.status === "revoked"} loading={api.status === "loading"} />;
 }
 
 function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi }) {
@@ -70,7 +70,6 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
     if (!owned) return toast(t.guestReadOnly);
     if (closed) return toast(t.tripClosed);
     if (trip.members.length === 0) {
-      toast(t.addPeopleFirst);
       return setModal({ kind: "members" });
     }
     setModal({ kind: "expense", editing: null });
@@ -110,15 +109,13 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
   };
 
   const copyShareLink = async () => {
-    const published = await publishTrip(trip);
-    if (published !== "ok") return toast(t.couldntPublish);
-    await markShared(trip);
+    if (!await shareNow(trip)) return toast(t.shareReviewFailed);
     const url = `${location.origin}/trips/${trip.id}`;
     try {
       if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
       await navigator.clipboard.writeText(url);
       toast(t.shareLinkCopied);
-      close();
+      if (shared) close();
     } catch {
       toast(t.couldntCopyLink);
     }
@@ -143,9 +140,24 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         left={<Link href="/" className={iconButton} aria-label={t.back}><FontAwesomeIcon icon={faArrowLeft} /></Link>}
         title={trip.name}
         sub={<><span className={cx("inline-block size-[9px] rounded-full", closed ? "bg-ink-soft" : "bg-jade")} />{closed ? t.statusClosed : t.statusActive}</>}
-        right={<button className={iconButton} onClick={() => setModal({ kind: "menu" })} aria-label={t.options}><FontAwesomeIcon icon={faEllipsis} /></button>}
+        right={
+          <button
+            className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-[14px] bg-white px-3 text-sm font-semibold"
+            onClick={() => setModal({ kind: "menu" })}
+            aria-label={owned ? [t.share, t.options].join(" · ") : t.options}
+          >
+            {owned && <><FontAwesomeIcon icon={faShareNodes} className="text-jade-deep" />{t.share}</>}
+            <FontAwesomeIcon icon={faEllipsis} />
+          </button>
+        }
       />
 
+      {owned && shared?.conflict && (
+        <button type="button" className="mb-3 w-full rounded-2xl bg-sun-soft p-3 text-left text-sm text-sun-ink" onClick={() => setModal({ kind: "menu" })}>
+          {t.shareConflict} <strong>{t.reviewShared} ›</strong>
+        </button>
+      )}
+      <StorageNotice />
       <TripHero trip={trip} totals={c} meId={me.meId}>
         <PeopleStrip members={trip.members} meId={me.meId} onOpen={() => setModal({ kind: "members" })} />
       </TripHero>
@@ -155,11 +167,11 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       {tripUsesFund(trip) && (
         <FundStrip fundLeft={c.fundLeft} canTopUp={owned && !closed} onTopUp={() => setModal({ kind: "topup" })} />
       )}
-      <RecentExpenses trip={trip} fresh={fresh} onEdit={edit} onSeeAll={() => setModal({ kind: "history" })} onAddPeople={() => setModal({ kind: "members" })} canEdit={owned} />
+      <RecentExpenses trip={trip} fresh={fresh} onEdit={edit} onSeeAll={() => setModal({ kind: "history" })} canEdit={owned && !closed} />
 
       <div className={bottomBar}>
-        <Link href={`/trips/${id}/summary`} className={button("white")}><FontAwesomeIcon icon={faChartPie} /> {t.summary}</Link>
-        {owned && !closed && <button className={button("primary", { grow: true })} onClick={openAdd}><FontAwesomeIcon icon={faPlus} /> {t.addExpense}</button>}
+        <Link href={`/trips/${id}/summary`} className={cx(button("white", { grow: closed || !owned }), "!px-3")}><FontAwesomeIcon icon={faChartPie} /> {t.summary}</Link>
+        {owned && !closed && <button className={cx(button("primary", { grow: true }), "!px-3")} onClick={openAdd}><FontAwesomeIcon icon={faPlus} /> {trip.members.length ? t.addExpense : t.addPeople}</button>}
       </div>
 
       {paying && <PayQrSheet trip={trip} transfer={paying} update={update} toast={toast} canEdit={owned} onClose={() => setPaying(null)} />}
@@ -190,7 +202,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       )}
       {modal?.kind === "menu" && (
         <TripMenu
-          tripId={id}
+          trip={trip}
           owned={owned}
           shared={shared}
           onClose={close}
@@ -243,10 +255,13 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         <ConfirmSheet
           danger
           title={t.deleteTrip}
-          message={t.confirmDeleteTrip}
+          message={owned && shared && !shared.revoked ? t.confirmDeleteShared : t.confirmDeleteTrip}
           confirmLabel={t.deleteTrip}
           onClose={close}
-          onConfirm={() => { remove(); router.push("/"); }}
+          onConfirm={async () => {
+            if (!await remove()) return toast(owned && shared && !shared.revoked ? t.deleteShareFailed : t.cloudStorage);
+            router.push("/");
+          }}
         />
       )}
     </main>

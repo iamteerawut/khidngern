@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { offlineTripPages, STARTER_TRIP_ID } from "./offline-pages";
 
 /**
  * Ask the service worker to keep these pages (and the scripts they need) for offline use.
@@ -18,17 +19,14 @@ export function announceOwnTrip(id: string) {
   void navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: "trip", id })).catch(() => {});
 }
 
-/** Not a real trip: its pages are saved so the worker can build the page of a trip created while offline. */
-const STARTER_ID = "00000000-0000-4000-8000-000000000000";
-
 /** From the home screen, save what a trip created later without signal will need. */
 export function useOfflineStarterPages() {
-  useEffect(() => precachePages([`/trips/${STARTER_ID}`, `/trips/${STARTER_ID}/summary`]), []);
+  useEffect(() => precachePages(offlineTripPages(STARTER_TRIP_ID)), []);
 }
 
 /** Keep a trip's pages available offline once the trip has loaded. */
 export function useOfflineTripPages(tripId: string, loaded: boolean) {
   useEffect(() => {
-    if (loaded) precachePages([`/trips/${tripId}`, `/trips/${tripId}/summary`]);
+    if (loaded) precachePages(offlineTripPages(tripId));
   }, [loaded, tripId]);
 }

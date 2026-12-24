@@ -21,7 +21,7 @@ The script runs the local Next binary the same way as `npm run dev -- --hostname
 
 Drive only the URL in that READY line. Doctor that port, not 4173, when the line says borrowed.
 
-Ready for clicks means a browser snapshot of that URL shows `My trips` (English). An HTTP 200 alone is only the document shell. The page hides its UI until the locale is known, and an empty trip list shows a pulse with `aria-busy` until `localStorage` has been read.
+Ready for clicks means a browser snapshot of that URL shows `New trip` (English). An HTTP 200 alone is only the document shell. The page hides its UI until the locale is known, and an empty trip list shows a pulse with `aria-busy` until `localStorage` has been read.
 
 No database and no seed. `edge.mjs open` uses a fresh profile at `.cursor/skills/verify-khidngern/scratch/edge-profile`, sets `khidngern.locale` to the JSON string `"en"`, and reloads. That profile is empty even when the borrowed server is `http://localhost:3000`. localhost and 127.0.0.1 are different origins. `khidngern.trips` is a JSON array of trips. Do not open the user's normal browser profile.
 

@@ -2,32 +2,38 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { claimOwner, hashOwnerSecret, isOwner, keepLocalOwnerSecret, migrateTripAccess, newOwnerAccess } from "./access";
+import { deleteOwnedTrip } from "./delete-trip";
 import { announceOwnTrip } from "./offline";
 import { migrateTripRates } from "./rates";
-import { forgetShared } from "./share";
+import { readSnapshot } from "./remote";
+import { forgetShared, shareStore, stopSharing } from "./share";
 import { tripsStore, withoutTrip, withTrip } from "./storage/trips";
 import { newestFirst, newTrip } from "./trip-ops";
 import type { Trip, TripDetails } from "./types";
 import { useAutoPublish } from "./use-share";
 
+export type StorageIssue = "damaged" | "unsaved" | null;
+
 interface TripsApi {
   trips: Trip[];
   /** False until the trips have been read from this device. */
   ready: boolean;
-  createTrip: (details: TripDetails) => Promise<Trip>;
+  storageIssue: StorageIssue;
+  createTrip: (details: TripDetails) => Promise<Trip | null>;
   /** Adds the trip, or replaces the one with the same id (restore from backup). */
-  importTrip: (trip: Trip) => "created" | "replaced";
+  importTrip: (trip: Trip) => "created" | "replaced" | "failed";
   /** Replaces a view-only copy with a newer one. Does nothing to a trip this device owns or no longer has. */
   refreshGuest: (trip: Trip) => void;
   updateTrip: (id: string, fn: (t: Trip) => Trip) => void;
   /** Unlock a guest copy with the owner secret. */
   claimTrip: (id: string, secret: string) => Promise<boolean>;
-  deleteTrip: (id: string) => void;
+  deleteTrip: (id: string) => Promise<boolean>;
 }
 
 const Ctx = createContext<TripsApi | null>(null);
 
 function readTrips(): Trip[] {
+  if (tripsStore.damaged()) return [];
   const raw = tripsStore.get();
   const migrated = raw.map((t) => migrateTripAccess(migrateTripRates(t), () => crypto.randomUUID()));
   const changed = migrated.some((t, i) => t !== raw[i]);
@@ -36,6 +42,7 @@ function readTrips(): Trip[] {
 }
 
 async function fillOwnerHashes() {
+  if (tripsStore.damaged()) return;
   const current = tripsStore.get();
   let changed = false;
   const next: Trip[] = [];
@@ -57,10 +64,19 @@ async function fillOwnerHashes() {
 export function TripsProvider({ children }: { children: ReactNode }) {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [ready, setReady] = useState(false);
+  const [storageIssue, setStorageIssue] = useState<StorageIssue>(null);
+
+  const noteSave = useCallback((ok: boolean) => {
+    setStorageIssue(tripsStore.damaged() ? "damaged" : ok ? null : "unsaved");
+    return ok;
+  }, []);
 
   // Client only: it reads localStorage.
   useEffect(() => {
-    const load = () => setTrips(readTrips());
+    const load = () => {
+      setStorageIssue(tripsStore.damaged() ? "damaged" : null);
+      setTrips(readTrips());
+    };
     queueMicrotask(() => {
       load();
       setReady(true);
@@ -70,34 +86,42 @@ export function TripsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const createTrip = useCallback(async (details: TripDetails) => {
+    if (tripsStore.damaged()) {
+      setStorageIssue("damaged");
+      return null;
+    }
     const trip = newTrip(details, crypto.randomUUID(), Date.now(), await newOwnerAccess());
     announceOwnTrip(trip.id);
-    tripsStore.set(withTrip(tripsStore.get(), trip));
+    if (!noteSave(tripsStore.set(withTrip(tripsStore.get(), trip)))) return null;
     return trip;
-  }, []);
+  }, [noteSave]);
 
   const importTrip = useCallback((trip: Trip) => {
+    if (tripsStore.damaged()) {
+      setStorageIssue("damaged");
+      return "failed";
+    }
     const current = tripsStore.get();
     const existed = current.some((x) => x.id === trip.id);
     const incoming = keepLocalOwnerSecret(current.find((x) => x.id === trip.id), trip);
     announceOwnTrip(incoming.id);
-    tripsStore.set(withTrip(current, incoming));
+    if (!noteSave(tripsStore.set(withTrip(current, incoming)))) return "failed";
     return existed ? "replaced" : "created";
-  }, []);
+  }, [noteSave]);
 
   const refreshGuest = useCallback((incoming: Trip) => {
     const current = tripsStore.get();
     const prev = current.find((x) => x.id === incoming.id);
     if (!prev || isOwner(prev) || JSON.stringify(prev) === JSON.stringify(incoming)) return;
-    tripsStore.set(withTrip(current, incoming));
-  }, []);
+    noteSave(tripsStore.set(withTrip(current, incoming)));
+  }, [noteSave]);
 
   const updateTrip = useCallback((id: string, fn: (t: Trip) => Trip) => {
     const current = tripsStore.get();
     const prev = current.find((x) => x.id === id);
     if (!prev || !isOwner(prev)) return;
-    tripsStore.set(withTrip(current, fn(prev)));
-  }, []);
+    noteSave(tripsStore.set(withTrip(current, fn(prev))));
+  }, [noteSave]);
 
   const claimTrip = useCallback(async (id: string, secret: string) => {
     const current = tripsStore.get();
@@ -105,18 +129,31 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     if (!prev) return false;
     const next = await claimOwner(prev, secret.trim());
     if (!next) return false;
-    tripsStore.set(withTrip(current, next));
-    return true;
-  }, []);
+    return noteSave(tripsStore.set(withTrip(current, next)));
+  }, [noteSave]);
 
-  const deleteTrip = useCallback((id: string) => {
-    tripsStore.set(withoutTrip(tripsStore.get(), id));
+  const deleteTrip = useCallback(async (id: string) => {
+    const current = tripsStore.get();
+    const trip = current.find((x) => x.id === id);
+    if (!trip) return false;
+    if (isOwner(trip)) {
+      let record = shareStore.get()[id];
+      if (record && !record.revoked && !record.revision) {
+        const snapshot = await readSnapshot(id);
+        if (snapshot === "revoked") record = { ...record, revoked: true };
+        else if (snapshot?.revision) record = { ...record, revision: snapshot.revision };
+      }
+      const outcome = await deleteOwnedTrip(trip, record, (owned, revision) => stopSharing(owned, revision));
+      if (outcome !== "deleted") return false;
+    }
+    if (!noteSave(tripsStore.set(withoutTrip(tripsStore.get(), id)))) return false;
     forgetShared(id);
-  }, []);
+    return true;
+  }, [noteSave]);
 
   useAutoPublish(trips);
 
-  return <Ctx.Provider value={{ trips, ready, createTrip, importTrip, refreshGuest, updateTrip, claimTrip, deleteTrip }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ trips, ready, storageIssue, createTrip, importTrip, refreshGuest, updateTrip, claimTrip, deleteTrip }}>{children}</Ctx.Provider>;
 }
 
 export function useTrips() {

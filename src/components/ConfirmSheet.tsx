@@ -10,7 +10,7 @@ interface Props {
   confirmLabel: string;
   /** Destructive actions get a red confirm button. */
   danger?: boolean;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -23,7 +23,7 @@ export function ConfirmSheet({ title, message, confirmLabel, danger, onConfirm, 
       onClose={onClose}
       footer={
         <div className="flex gap-2.5">
-          <button className={button("white", { grow: true })} onClick={onClose}>{t.cancel}</button>
+          <button className={button("white", { grow: true })} autoFocus={danger} onClick={onClose}>{t.cancel}</button>
           <button className={button(danger ? "destructive" : "dark", { grow: true })} onClick={onConfirm}>{confirmLabel}</button>
         </div>
       }

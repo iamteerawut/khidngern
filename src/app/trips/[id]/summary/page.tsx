@@ -30,7 +30,7 @@ export default function SummaryPage() {
   const { id } = useParams<{ id: string }>();
   const api = useTrip(id);
   useOfflineTripPages(id, !!api.trip);
-  return api.trip ? <SummaryScreen id={id} trip={api.trip} api={api} /> : <TripUnavailable loading={api.status === "loading"} />;
+  return api.trip ? <SummaryScreen id={id} trip={api.trip} api={api} /> : <TripUnavailable revoked={api.status === "revoked"} loading={api.status === "loading"} />;
 }
 
 function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi }) {
@@ -51,7 +51,7 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
         left={<Link href={`/trips/${id}`} className={iconButton} aria-label={t.back}><FontAwesomeIcon icon={faArrowLeft} /></Link>}
         title={t.summaryTitle}
         sub={<span className="truncate">{owned ? `${trip.name} · ${t.latest}` : trip.name}</span>}
-        right={<button className={iconButton} onClick={() => setSharing(true)} aria-label={t.share}><FontAwesomeIcon icon={faArrowUpFromBracket} /></button>}
+        right={<button className={iconButton} onClick={() => setSharing(true)} aria-label={t.shareReceipt}><FontAwesomeIcon icon={faArrowUpFromBracket} /></button>}
       />
 
       {!owned && <GuestNote sync={api.sync} />}
@@ -61,7 +61,10 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
         transfers={settle(trip.members, c.net)}
         canEdit={owned}
         onPay={setPaying}
-        onUndo={(paymentId) => update((tr) => withoutPayment(tr, paymentId))}
+        onUndo={(paymentId) => {
+          update((tr) => withoutPayment(tr, paymentId));
+          toast(t.paymentRemoved);
+        }}
       />
 
       <div className={sectionHead}><span>{t.everyone}</span></div>
@@ -84,7 +87,7 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
 
       {sharing && (
         <ShareSheet
-          title={t.share}
+          title={t.shareReceipt}
           image={{ filename: slipFileName(trip.name), render: () => renderSlipPng(slipImageInput(trip, locale, t)) }}
           toast={toast}
           onClose={() => setSharing(false)}

@@ -53,6 +53,13 @@
   a, button, input, select, textarea, label { touch-action: manipulation; }
   body { min-height: 100dvh; }
   :focus-visible { outline: 3px solid var(--color-jade); outline-offset: 2px; border-radius: 8px; }
+  dialog.khid-sheet { border: 0; margin-inline: auto; width: 100%; }
+  dialog.khid-sheet[open] { display: flex; flex-direction: column; }
+  dialog.khid-sheet:modal { top: auto; bottom: 0; overscroll-behavior: contain; }
+  @media (min-width: 768px) {
+    dialog.khid-sheet:modal { top: 0; bottom: 0; }
+  }
+  dialog.khid-sheet::backdrop { background: rgb(28 25 23 / 0.45); overflow: hidden; overscroll-behavior: contain; }
 }
 
 /* Torn-paper edge for the settle-up slip: a body block plus a row of triangles top and bottom. */

@@ -1,18 +1,19 @@
 # Khidngern (คิดเงิน)
 
-Log shared expenses on a trip and see who owes whom. Thai and English UI. It runs in the browser with no account and no server: trips are stored on the device.
+Log shared expenses on a trip and see who owes whom. Thai and English UI. It runs in the browser without an account. Trips stay on this device unless you explicitly share or back them up.
 
 - Expenses in any currency (one trip rate per currency, seeded from the market when you create the trip), an optional group fund, and totals by category and by person
 - **Unequal splits** by shares, percent or amount, with each person's part shown as you type
 - **Trip details:** dates ("Day 3 of 7") and a default currency
-- Per expense: optional payment method; the history can be searched and filtered, and a duplicate bill is flagged
-- A settle-up receipt with the fewest transfers, a **PromptPay QR** for each one, and recorded payments as people pay
+- Per expense: optional category and note; the history can be searched and filtered, and a duplicate bill is flagged
+- Personal settlement instructions, **PromptPay QR** when available, and manual payment records with Undo
 - **Offline and installable (PWA):** works with no signal, including creating a new trip
 - "Who am I": pick yourself once per trip to see what *you* owe and pay in one tap
 - Faster entry: remembers the last payer and split, reuses recent notes, can stay open to add several in a row
 - A printable **report** (save as PDF from the print dialog) and a **JSON trip backup** you can import back; the settle-up receipt as a picture to copy or save
 - **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code
-- **Share link** (optional Cloudflare Worker): publishes a view-only copy that follows your changes; friends can pay by QR where you turn it on
+- **Share link** (optional Cloudflare Worker): live view-only updates, QR sharing, stale-write protection and link revocation. Friends see PromptPay QR codes only where you enable them.
+- **Private cloud backup** (optional): an encrypted snapshot accessible for 30 days with its recovery code. Restore creates a separate trip.
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome.
 
@@ -25,7 +26,10 @@ npm run build
 npm run lint
 npm run typecheck
 npm test         # unit tests
+npm --prefix worker test
 ```
+
+GitHub Actions runs typecheck, lint, unit tests, the balance check, Worker tests and a production build.
 
 ## Structure
 
