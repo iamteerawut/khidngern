@@ -13,6 +13,7 @@ import { PersonCard } from "@/components/PersonCard";
 import { SettleSection } from "@/components/SettleSection";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Slip } from "@/components/Slip";
+import { OwnerConflictNotice } from "@/components/OwnerConflictNotice";
 import { TripUnavailable } from "@/components/TripUnavailable";
 import { isOwner } from "@/lib/access";
 import { calcTrip, settle, type Transfer } from "@/lib/calc";
@@ -30,7 +31,7 @@ export default function SummaryPage() {
   const { id } = useParams<{ id: string }>();
   const api = useTrip(id);
   useOfflineTripPages(id, !!api.trip);
-  return api.trip ? <SummaryScreen id={id} trip={api.trip} api={api} /> : <TripUnavailable revoked={api.status === "revoked"} loading={api.status === "loading"} />;
+  return api.trip ? <SummaryScreen id={id} trip={api.trip} api={api} /> : <TripUnavailable revoked={api.status === "revoked"} loading={api.status === "loading"} onOpenOwner={api.openOwner} />;
 }
 
 function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi }) {
@@ -54,6 +55,7 @@ function SummaryScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi
         right={<button className={iconButton} onClick={() => setSharing(true)} aria-label={t.shareReceipt}><FontAwesomeIcon icon={faArrowUpFromBracket} /></button>}
       />
 
+      <OwnerConflictNotice />
       {!owned && <GuestNote sync={api.sync} />}
       <SettleSection
         trip={trip}

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "cf dev",
     "build": "cf build",
-    "test": "npm run build && node --test live.test.mjs backup.test.mjs",
+    "test": "npm run build && node --test live.test.mjs backup.test.mjs owner.test.mjs",
     "deploy": "cf deploy",
     "types": "cf workers types"
   },

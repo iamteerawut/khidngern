@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { PayQrSheet } from "@/components/PayQrSheet";
 import { PeopleStrip } from "@/components/PeopleStrip";
 import { RecentExpenses } from "@/components/RecentExpenses";
+import { OwnerConflictNotice } from "@/components/OwnerConflictNotice";
 import { StorageNotice } from "@/components/StorageNotice";
 import { TopupSheet } from "@/components/TopupSheet";
 import { TripDetailsSheet } from "@/components/TripDetailsSheet";
@@ -48,7 +49,7 @@ export default function TripPage() {
   const { id } = useParams<{ id: string }>();
   const api = useTrip(id);
   useOfflineTripPages(id, !!api.trip);
-  return api.trip ? <TripScreen id={id} trip={api.trip} api={api} /> : <TripUnavailable revoked={api.status === "revoked"} loading={api.status === "loading"} />;
+  return api.trip ? <TripScreen id={id} trip={api.trip} api={api} /> : <TripUnavailable revoked={api.status === "revoked"} loading={api.status === "loading"} onOpenOwner={api.openOwner} />;
 }
 
 function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi }) {
@@ -158,6 +159,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         </button>
       )}
       <StorageNotice />
+      <OwnerConflictNotice />
       <TripHero trip={trip} totals={c} meId={me.meId}>
         <PeopleStrip members={trip.members} meId={me.meId} onOpen={() => setModal({ kind: "members" })} />
       </TripHero>

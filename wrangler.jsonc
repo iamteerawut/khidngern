@@ -1,0 +1,57 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "khidngern",
+  "main": "./custom-worker.ts",
+  "compatibility_date": "2026-12-04",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "khidngern"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "khidngern",
+      "database_id": "87e3267c-efb4-422e-9c96-e234ef74d747",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TRIP_LIVE",
+        "class_name": "TripLive"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["TripLive"]
+    }
+  ],
+  "triggers": {
+    "crons": ["17 4 * * *"]
+  },
+  "ratelimits": [
+    {
+      "name": "WRITES",
+      "namespace_id": "24701",
+      "simple": { "limit": 60, "period": 60 }
+    },
+    {
+      "name": "BACKUPS",
+      "namespace_id": "24702",
+      "simple": { "limit": 15, "period": 60 }
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

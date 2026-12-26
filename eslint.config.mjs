@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "worker/vite.config.ts",
     "worker/node_modules/**",
     "**/.cloudflare/**",
+    ".open-next/**",
+    "custom-worker.ts",
   ]),
 ]);
 

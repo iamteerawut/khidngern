@@ -16,6 +16,7 @@ test("private backup endpoints enforce token, immutability, size, deletion and 3
   const { DB } = await mf.getBindings();
   const migration = await readFile("migrations/0003_backups.sql", "utf8");
   for (const sql of migration.split(";")) if (sql.trim()) await DB.prepare(sql).run();
+  for (const sql of (await readFile("migrations/0004_owner_trips.sql", "utf8")).split(";")) if (sql.trim()) await DB.prepare(sql).run();
 
   const id = crypto.randomUUID();
   const token = "a".repeat(64);
