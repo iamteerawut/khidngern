@@ -46,7 +46,7 @@ export function HistorySheet({ trip, onEdit, onClose, covered, highlightId }: { 
             <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
             <input
               type="search"
-              className="min-h-[50px] w-full rounded-[14px] border-[1.5px] border-line bg-white py-3 pl-11 pr-4 text-base focus:border-jade focus:outline-none focus:ring-[3px] focus:ring-jade/20"
+              className="min-h-11 w-full rounded-xl border border-line bg-white py-2 pl-10 pr-3 text-sm focus:border-jade focus:outline-none focus:ring-2 focus:ring-jade/20"
               placeholder={t.searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}

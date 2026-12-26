@@ -143,7 +143,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         sub={<><span className={cx("inline-block size-[9px] rounded-full", closed ? "bg-ink-soft" : "bg-jade")} />{closed ? t.statusClosed : t.statusActive}</>}
         right={
           <button
-            className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-[14px] bg-white px-3 text-sm font-semibold"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-2.5 text-sm font-semibold"
             onClick={() => setModal({ kind: "menu" })}
             aria-label={owned ? [t.share, t.options].join(" · ") : t.options}
           >
@@ -154,7 +154,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       />
 
       {owned && shared?.conflict && (
-        <button type="button" className="mb-3 w-full rounded-2xl bg-sun-soft p-3 text-left text-sm text-sun-ink" onClick={() => setModal({ kind: "menu" })}>
+        <button type="button" className="mb-2 w-full rounded-xl bg-sun-soft p-2.5 text-left text-xs text-sun-ink" onClick={() => setModal({ kind: "menu" })}>
           {t.shareConflict} <strong>{t.reviewShared} ›</strong>
         </button>
       )}

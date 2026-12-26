@@ -24,8 +24,8 @@ export function ExpenseList({ trip, expenses, onEdit, highlightId }: { trip: Tri
   return (
     <>
       {groupByDay(expenses).map((g) => (
-        <section key={g.key} className="mb-3.5">
-          <h3 className="mx-0.5 mb-2 text-meta font-medium text-ink-soft">{groupTitle(g.ts)}</h3>
+        <section key={g.key} className="mb-2.5">
+          <h3 className="mb-1 text-meta font-medium text-ink-soft">{groupTitle(g.ts)}</h3>
           <div className={rows}>
             {g.items.map((e) => {
               const cue = expenseShareCue(e, trip.members);

@@ -1,4 +1,5 @@
 import { guestView, hashOwnerSecret } from "./access.ts";
+import { bearerSecret, hashesEqual, reply, revisionGate } from "./http.ts";
 import { parseTripJson, serializeTrip } from "./trip-json.ts";
 
 export const MAX_TRIP_BODY = 512_000;
@@ -26,53 +27,8 @@ export function memoryTripStore(init: Record<string, StoredTrip> = {}): TripStor
   };
 }
 
-const cors = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, PUT, DELETE, OPTIONS",
-  "access-control-allow-headers": "authorization, content-type, if-match, if-none-match",
-  "access-control-expose-headers": "ETag",
-  "cache-control": "no-store, no-transform",
-};
-
-const jsonHeaders = { ...cors, "content-type": "application/json; charset=utf-8" };
-
-const tag = (revision: number) => '"' + revision + '"';
-
-function reply(status: number, body?: string, revision?: number) {
-  const headers = new Headers(body ? jsonHeaders : cors);
-  if (revision !== undefined) headers.set("ETag", tag(revision));
-  return new Response(body ?? null, { status, headers });
-}
-
 const revoked = () => reply(410, JSON.stringify({ error: "revoked" }));
 const conflict = () => reply(412, JSON.stringify({ error: "conflict" }));
-
-function bytesEqual(left: ArrayBuffer, right: ArrayBuffer): boolean {
-  const subtle = crypto.subtle as SubtleCrypto & { timingSafeEqual?: (a: BufferSource, b: BufferSource) => boolean };
-  if (typeof subtle.timingSafeEqual === "function") return subtle.timingSafeEqual(left, right);
-  const a = new Uint8Array(left);
-  const b = new Uint8Array(right);
-  let diff = a.length ^ b.length;
-  const n = Math.max(a.length, b.length);
-  for (let i = 0; i < n; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  return diff === 0;
-}
-
-async function hashesEqual(a: string, b: string): Promise<boolean> {
-  const enc = new TextEncoder();
-  const [left, right] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(a)),
-    crypto.subtle.digest("SHA-256", enc.encode(b)),
-  ]);
-  return bytesEqual(left, right);
-}
-
-function bearerSecret(request: Request): string | null {
-  const raw = request.headers.get("authorization");
-  if (!raw) return null;
-  const match = raw.match(/^Bearer\s+(\S+)$/i);
-  return match?.[1] ?? null;
-}
 
 /** Only an owner with the current revision may replace or revoke a published trip. */
 export async function handleTripRequest(request: Request, id: string, store: TripStore, now = Date.now()): Promise<Response> {
@@ -112,14 +68,8 @@ export async function handleTripRequest(request: Request, id: string, store: Tri
   if (existing?.revoked) return revoked();
   if (deleting && !existing) return reply(404, JSON.stringify({ error: "notFound" }));
 
-  const match = request.headers.get("if-match");
-  const none = request.headers.get("if-none-match");
-  if (match === null && none === null) return reply(428, JSON.stringify({ error: "preconditionRequired" }));
-  if (existing) {
-    if (match !== tag(existing.revision) || none !== null) return conflict();
-  } else if (none !== "*" || match !== null) {
-    return conflict();
-  }
+  const gate = revisionGate(request.headers, existing?.revision);
+  if (gate !== "ok") return reply(gate, JSON.stringify({ error: gate === 428 ? "preconditionRequired" : "conflict" }));
 
   const revision = (existing?.revision ?? 0) + 1;
   const saved = await store.commit(id, { ownerSecretHash: secretHash, body, updatedAt: now, revision, revoked: deleting });

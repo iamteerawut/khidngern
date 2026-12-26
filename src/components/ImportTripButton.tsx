@@ -86,7 +86,7 @@ export function ImportTripButton({ className, onPick }: Props) {
         >
           <p className="mb-2 text-sm text-ink-soft">{t.importPasteHint}</p>
           <textarea
-            className={`${textInput} min-h-44 resize-y font-mono text-sm`}
+            className={`${textInput} min-h-36 resize-y font-mono text-xs`}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={t.importPastePlaceholder}

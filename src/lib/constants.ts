@@ -4,22 +4,14 @@ import type { CategoryId } from "./types";
 
 export const COLORS = ["#4c8ddb", "#e0605a", "#e98a3a", "#9b6bd3", "#d95c97", "#6c71d9", "#d8a62b", "#6f7c8a"];
 
-/** The same trip always gets the same colour, so it is easy to spot in the list. */
-export function tripColor(id: string) {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return COLORS[h % COLORS.length];
-}
-
-
-export const CATEGORIES: { id: CategoryId; icon: IconDefinition; emoji: string; color: string }[] = [
-  { id: "food", icon: faUtensils, emoji: "🍜", color: "#E5853F" },
-  { id: "drink", icon: faBeerMugEmpty, emoji: "🍺", color: "#D9A62E" },
-  { id: "travel", icon: faCar, emoji: "🚗", color: "#4A86D0" },
-  { id: "stay", icon: faBed, emoji: "🏨", color: "#7C6BD0" },
-  { id: "shop", icon: faBagShopping, emoji: "🛍️", color: "#D4639F" },
-  { id: "fun", icon: faTicket, emoji: "🎟️", color: "#3AA796" },
-  { id: "other", icon: faBox, emoji: "📦", color: "#7C8791" },
+export const CATEGORIES: { id: CategoryId; icon: IconDefinition; color: string }[] = [
+  { id: "food", icon: faUtensils, color: "#E5853F" },
+  { id: "drink", icon: faBeerMugEmpty, color: "#D9A62E" },
+  { id: "travel", icon: faCar, color: "#4A86D0" },
+  { id: "stay", icon: faBed, color: "#7C6BD0" },
+  { id: "shop", icon: faBagShopping, color: "#D4639F" },
+  { id: "fun", icon: faTicket, color: "#3AA796" },
+  { id: "other", icon: faBox, color: "#7C8791" },
 ];
 
 export const CURRENCIES = [

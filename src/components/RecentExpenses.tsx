@@ -24,9 +24,9 @@ export function RecentExpenses({ trip, fresh, onEdit, onSeeAll, canEdit }: Props
   if (!recent.length) {
     const needsPeople = canEdit && trip.members.length === 0;
     return (
-      <div className="flex flex-col gap-1 rounded-2xl border border-dashed border-line bg-white px-4 py-6 text-center">
-        <b>{needsPeople ? t.noPeopleTitle : t.noExpenses}</b>
-        {canEdit && <span className="text-sm text-ink-soft">{needsPeople ? t.noPeopleHint : t.noExpensesHint}</span>}
+      <div className="flex flex-col gap-0.5 rounded-xl border border-dashed border-line bg-white px-3 py-4 text-center">
+        <b className="text-sm font-semibold">{needsPeople ? t.noPeopleTitle : t.noExpenses}</b>
+        {canEdit && <span className="text-xs text-ink-soft">{needsPeople ? t.noPeopleHint : t.noExpensesHint}</span>}
       </div>
     );
   }

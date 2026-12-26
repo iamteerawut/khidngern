@@ -21,8 +21,8 @@ export function Slip({ trip, meId }: { trip: Trip; meId: string | null }) {
   const rows = CATEGORIES.filter((k) => (byCategory[k.id] ?? 0) > 0);
 
   return (
-    <section className="mx-1 mb-6 [filter:drop-shadow(0_1px_0_#c9d1cd)_drop-shadow(0_6px_10px_rgba(23,33,43,.1))]" aria-label={t.summaryTitle}>
-      <div className="slip-edge bg-slip px-5 pb-7 pt-[26px] font-mono">
+    <section className="mx-0.5 mb-4 [filter:drop-shadow(0_1px_0_#c9d1cd)_drop-shadow(0_4px_8px_rgba(23,33,43,.08))]" aria-label={t.summaryTitle}>
+      <div className="slip-edge bg-slip px-4 pb-5 pt-5 font-mono">
         <div className={cx("flex justify-between gap-3 border-b-[1.5px] pb-3 text-meta text-ink-soft", dashed)}>
           <span className={ellipsis}>{trip.name}</span>
           {dates && <time className="shrink-0 whitespace-nowrap">{dates}</time>}

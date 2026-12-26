@@ -36,7 +36,7 @@ export function SettleSection({ trip, meId, transfers, canEdit, onPay, onUndo }:
       <div className="flex flex-wrap items-center gap-2 py-2" key={JSON.stringify([x.from, x.to])}>
         <div className="min-w-0 flex-1 basis-36 [overflow-wrap:anywhere]">
           <div className="font-medium">{name(x.from)} <span aria-hidden="true">→</span><span className="sr-only">{t.pays}</span> {name(x.to)}</div>
-          <div className={cx("font-bold tabular-nums", mine(x) ? "text-2xl text-jade-deep" : "text-lg")}>{baht(x.amount)}</div>
+          <div className={cx("font-semibold tabular-nums", mine(x) ? "text-xl text-jade-deep" : "text-base")}>{baht(x.amount)}</div>
         </div>
         {(canEdit || hasQr) && (
           <button

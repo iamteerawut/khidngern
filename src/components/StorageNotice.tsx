@@ -13,7 +13,7 @@ export function StorageNotice() {
   if (!storageIssue) return null;
   const damaged = storageIssue === "damaged";
   return (
-    <div className="mb-3 rounded-2xl bg-signal-soft p-3 text-sm text-signal" role="alert">
+    <div className="mb-2 rounded-xl bg-signal-soft p-2.5 text-xs text-signal" role="alert">
       <p className="font-semibold">{damaged ? t.storageDamaged : t.cloudStorage}</p>
       {damaged && <p className="mt-1">{t.storageDamagedHint}</p>}
       {damaged && (

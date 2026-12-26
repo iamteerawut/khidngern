@@ -14,7 +14,7 @@ export function GuestNote({ sync }: { sync?: GuestSync }) {
     : null;
 
   return (
-    <div className="mb-3.5 flex items-start gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm text-sun-ink">
+    <div className="mb-2 flex items-start gap-2 rounded-xl bg-sun-soft px-3 py-2 text-xs text-sun-ink">
       <FontAwesomeIcon icon={faCircleInfo} className="mt-1" />
       <div role="status">
         <p>{sync?.revoked ? t.linkRevoked : t.guestNote}</p>

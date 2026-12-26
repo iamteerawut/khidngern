@@ -28,7 +28,7 @@ export function ReportView({ trip }: { trip: Trip }) {
   const cats = CATEGORIES.map((k) => ({ k, v: c.byCategory[k.id] ?? 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const expenses = trip.expenses.slice().sort((a, b) => a.ts - b.ts);
   const section = "mb-6 break-inside-avoid";
-  const h2 = "mb-2 text-lg font-bold";
+  const h2 = "mb-1.5 text-base font-semibold";
 
   return (
     <article className="text-ink print:text-black">
@@ -39,13 +39,13 @@ export function ReportView({ trip }: { trip: Trip }) {
 
       <header className="mb-5">
         <p className="text-meta font-medium text-ink-soft">{t.reportTitle} · {t.generatedOn(new Date().toLocaleDateString(tag, { day: "numeric", month: "short", year: "numeric" }))}</p>
-        <h1 className="text-3xl font-bold">{trip.name}</h1>
+        <h1 className="text-2xl font-semibold">{trip.name}</h1>
         {trip.startDate && <p className="text-ink-soft">{formatRange(trip.startDate, trip.endDate, tag)}</p>}
       </header>
 
       <section className={section}>
         <p className="text-sm text-ink-soft">{t.totalSpent}</p>
-        <p className="text-2xl font-bold min-[420px]:text-4xl">{baht(c.total)}</p>
+        <p className="text-2xl font-semibold">{baht(c.total)}</p>
         <p className="text-sm text-ink-soft">
           {t.memberCount(trip.members.length)} · {t.average} {baht(trip.members.length ? c.total / trip.members.length : 0)} {t.perPerson}
         </p>
