@@ -10,5 +10,3 @@ export const tripFileName = (prefix: string, tripName: string, extension: string
     .replace(/^-+|-+$/g, "");
   return `${prefix}-${clean || "trip"}.${extension}`;
 };
-
-export const slipFileName = (tripName: string) => tripFileName("settle-up", tripName, "png");

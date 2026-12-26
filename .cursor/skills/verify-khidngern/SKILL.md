@@ -1,11 +1,11 @@
 ---
 name: verify-khidngern
-description: Drive the Khidngern web app (trip list, people, expenses, settle-up, and JSON import) in a disposable browser against a local Next.js dev server and capture proof. Use when a change affects those screens and the user path has to be shown working.
+description: Drive the Khidngern web app (trip list, people, expenses, and settle-up) in a disposable browser against a local Next.js dev server and capture proof. Use when a change affects those screens and the user path has to be shown working.
 ---
 
 # Verify Khidngern
 
-Khidngern is a local-first trip expense web app. The primary surface is the browser UI at `/`, `/trips/[id]`, `/trips/[id]/summary`, and `/trips/[id]/report`. Trip share is a separate Cloudflare Worker and is not part of this harness. Unit tests (`npm test`) do not drive the UI.
+Khidngern is a local-first trip expense web app. The primary surface is the browser UI at `/` and `/trips/[id]`. Balances, who owes whom, and trip history stay on the trip page. Trip share is a Cloudflare Worker on the same host and is not part of this harness. Unit tests (`npm test`) do not drive the UI.
 
 Read `features/README.md` before a proof, then follow one feature file. A proof that uses a different entry point from the one the map lists is not a proof of that entry point.
 

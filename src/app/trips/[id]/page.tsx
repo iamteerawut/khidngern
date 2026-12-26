@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faChartPie, faEllipsis, faPlus, faShareNodes } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faEllipsis, faLock, faLockOpen, faPlus, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,13 +12,14 @@ import { FundStrip } from "@/components/FundStrip";
 import { GuestNote } from "@/components/GuestNote";
 import { HistorySheet } from "@/components/HistorySheet";
 import { MembersSheet } from "@/components/MembersSheet";
-import { MyBalance } from "@/components/MyBalance";
 import { OwnerCodeSheet } from "@/components/OwnerCodeSheet";
 import { PageHeader } from "@/components/PageHeader";
 import { PayQrSheet } from "@/components/PayQrSheet";
 import { PeopleStrip } from "@/components/PeopleStrip";
+import { PersonCard } from "@/components/PersonCard";
 import { RecentExpenses } from "@/components/RecentExpenses";
 import { OwnerConflictNotice } from "@/components/OwnerConflictNotice";
+import { SettleSection } from "@/components/SettleSection";
 import { StorageNotice } from "@/components/StorageNotice";
 import { TopupSheet } from "@/components/TopupSheet";
 import { TripDetailsSheet } from "@/components/TripDetailsSheet";
@@ -27,21 +28,19 @@ import { TripMenu } from "@/components/TripMenu";
 import { TripUnavailable } from "@/components/TripUnavailable";
 import { WhoAmI } from "@/components/WhoAmI";
 import { isOwner } from "@/lib/access";
-import { calcTrip, type Transfer } from "@/lib/calc";
-import { downloadText } from "@/lib/download";
+import { calcTrip, settle, type Transfer } from "@/lib/calc";
 import { useI18n } from "@/lib/i18n";
 import { shareNow } from "@/lib/share";
 import { useShareRecord } from "@/lib/use-share";
-import { encodeTripText, serializeTrip, tripBackupFileName } from "@/lib/trip-json";
 import { useMe } from "@/lib/me";
 import { useOfflineTripPages } from "@/lib/offline";
-import { tripUsesFund, withExpense, withoutExpense, withTripDetails } from "@/lib/trip-ops";
+import { tripUsesFund, withExpense, withoutExpense, withoutPayment, withTripDetails } from "@/lib/trip-ops";
 import { useTrip, type TripApi } from "@/lib/use-trip";
 import type { Expense, Trip } from "@/lib/types";
-import { bottomBar, button, cx, iconButton, pageShell } from "@/lib/ui";
+import { bottomBar, button, cx, iconButton, pageShell, sectionHead } from "@/lib/ui";
 
 type Modal =
-  | { kind: "members" | "topup" | "history" | "menu" | "details" | "confirmDelete" | "claim" | "ownerCode" | "confirmCode" }
+  | { kind: "members" | "topup" | "history" | "menu" | "details" | "confirmDelete" | "claim" | "ownerCode" | "confirmClose" }
   | { kind: "expense"; editing: Expense | null; fromHistory?: boolean }
   | null;
 
@@ -66,6 +65,7 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
   const closed = trip.status === "closed";
   const owned = isOwner(trip);
   const close = () => setModal(null);
+  const hasActivity = trip.expenses.length > 0 || trip.payments.length > 0;
 
   const openAdd = () => {
     if (!owned) return toast(t.guestReadOnly);
@@ -95,17 +95,6 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       close();
     } catch {
       setModal({ kind: "ownerCode" });
-    }
-  };
-
-  const copyTripCode = async () => {
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
-      await navigator.clipboard.writeText(encodeTripText(serializeTrip(trip)));
-      toast(t.tripCodeCopied);
-      close();
-    } catch {
-      toast(t.couldntCopyTripCode);
     }
   };
 
@@ -165,16 +154,44 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       </TripHero>
       {!owned && <GuestNote sync={api.sync} />}
       {me.needsPrompt && !modal && <WhoAmI members={trip.members} onPick={me.setMe} onSkip={me.skip} />}
-      {me.meId && <MyBalance trip={trip} meId={me.meId} canEdit={owned} onPay={setPaying} />}
       {tripUsesFund(trip) && (
         <FundStrip fundLeft={c.fundLeft} canTopUp={owned && !closed} onTopUp={() => setModal({ kind: "topup" })} />
       )}
+      {trip.members.length > 0 && (
+        <div id="settle-up">
+          <SettleSection
+            trip={trip}
+            meId={me.meId}
+            transfers={settle(trip.members, c.net)}
+            canEdit={owned}
+            onPay={setPaying}
+            onUndo={(paymentId) => {
+              update((tr) => withoutPayment(tr, paymentId));
+              toast(t.paymentRemoved);
+            }}
+          />
+          <div className={sectionHead}><span>{t.everyone}</span></div>
+          {trip.members.map((m) => (
+            <PersonCard key={m.id} member={m} isMe={m.id === me.meId} net={c.net[m.id]} paid={c.paid[m.id]} share={c.share[m.id]} />
+          ))}
+        </div>
+      )}
       <RecentExpenses trip={trip} fresh={fresh} onEdit={edit} onSeeAll={() => setModal({ kind: "history" })} canEdit={owned && !closed} />
+      {owned && !closed && hasActivity && (
+        <button type="button" className={cx(button("white", { block: true }), "mt-3")} onClick={() => setModal({ kind: "confirmClose" })}>
+          <FontAwesomeIcon icon={faLock} /> {t.closeTrip}
+        </button>
+      )}
 
-      <div className={bottomBar}>
-        <Link href={`/trips/${id}/summary`} className={cx(button("white", { grow: closed || !owned }), "!px-3")}><FontAwesomeIcon icon={faChartPie} /> {t.summary}</Link>
-        {owned && !closed && <button className={cx(button("primary", { grow: true }), "!px-3")} onClick={openAdd}><FontAwesomeIcon icon={faPlus} /> {trip.members.length ? t.addExpense : t.addPeople}</button>}
-      </div>
+      {owned && (
+        <div className={bottomBar}>
+          {closed ? (
+            <button className={button("white", { grow: true })} onClick={() => update((tr) => ({ ...tr, status: "active" }))}><FontAwesomeIcon icon={faLockOpen} /> {t.reopenTrip}</button>
+          ) : (
+            <button className={cx(button("primary", { grow: true }), "!px-3")} onClick={openAdd}><FontAwesomeIcon icon={faPlus} /> {trip.members.length ? t.addExpense : t.addPeople}</button>
+          )}
+        </div>
+      )}
 
       {paying && <PayQrSheet trip={trip} transfer={paying} update={update} toast={toast} canEdit={owned} onClose={() => setPaying(null)} />}
       {modal?.kind === "members" && (
@@ -209,25 +226,10 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
           shared={shared}
           onClose={close}
           onDetails={() => setModal({ kind: "details" })}
-          onExport={() => {
-            downloadText(tripBackupFileName(trip.name), serializeTrip(trip), "application/json");
-            toast(t.backupSaved);
-            close();
-          }}
-          onCopyTripCode={() => setModal({ kind: "confirmCode" })}
           onCopySecret={() => void copyOwnerCode()}
           onCopyShareLink={() => void copyShareLink()}
           onClaim={() => setModal({ kind: "claim" })}
           onDelete={() => setModal({ kind: "confirmDelete" })}
-        />
-      )}
-      {modal?.kind === "confirmCode" && (
-        <ConfirmSheet
-          title={t.copyTripCode}
-          message={t.confirmCopyCode}
-          confirmLabel={t.copyCode}
-          onClose={close}
-          onConfirm={() => void copyTripCode()}
         />
       )}
       {modal?.kind === "claim" && (
@@ -251,6 +253,15 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
           trip={trip}
           onSubmit={(d) => { update((tr) => withTripDetails(tr, d)); close(); }}
           onClose={close}
+        />
+      )}
+      {modal?.kind === "confirmClose" && (
+        <ConfirmSheet
+          title={t.closeTrip}
+          message={t.confirmClose}
+          confirmLabel={t.closeTrip}
+          onClose={close}
+          onConfirm={() => { update((tr) => ({ ...tr, status: "closed" })); close(); }}
         />
       )}
       {modal?.kind === "confirmDelete" && (

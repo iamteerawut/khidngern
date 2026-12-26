@@ -39,5 +39,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Create a trip](./create-trip.md) covers the empty-list button, required dates, and the trip showing on the list after a return home.
 - [Add people](./add-people.md) covers the empty-trip prompt and adding a person who then appears on the trip.
 - [Add an expense](./add-expense.md) covers logging a shared cost after people exist, and the row that remains after the form closes.
-- [Settle up](./settle-up.md) covers the summary transfer for a one-sided expense, and the even state when nobody has spent.
-- [Import a trip](./import-trip.md) covers pasting trip JSON onto an empty list and opening the imported trip.
+- [Settle up](./settle-up.md) covers the trip-page transfer for a one-sided expense, and the even state when nobody has spent.

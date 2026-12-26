@@ -1,16 +1,14 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowUpFromBracket, faQrcode, faChevronRight, faCopy, faFileArrowDown, faFileLines, faKey, faLink, faPen, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import Link from "next/link";
+import { faArrowUpFromBracket, faQrcode, faKey, faLink, faPen, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { useState } from "react";
 import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
 import type { ShareRecord } from "@/lib/share";
-import { button, cx, disclosureIcon, disclosureRow } from "@/lib/ui";
+import { button, cx } from "@/lib/ui";
 import { QrCode } from "./QrCode";
 import { ShareControls } from "./ShareControls";
-import { BackupTrip } from "./CloudBackup";
 import type { Trip } from "@/lib/types";
 import { Sheet } from "./Sheet";
 
@@ -20,8 +18,6 @@ interface Props {
   /** Set once the view-only link has been sent from this device. */
   shared?: ShareRecord;
   onDetails: () => void;
-  onExport: () => void;
-  onCopyTripCode: () => void;
   onCopySecret: () => void;
   onCopyShareLink: () => void;
   onClaim: () => void;
@@ -29,7 +25,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function TripMenu({ trip, owned, shared, onDetails, onExport, onCopyTripCode, onCopySecret, onCopyShareLink, onClaim, onDelete, onClose }: Props) {
+export function TripMenu({ trip, owned, shared, onDetails, onCopySecret, onCopyShareLink, onClaim, onDelete, onClose }: Props) {
   const tripId = trip.id;
   const { t } = useI18n();
   const [showQr, setShowQr] = useState(false);
@@ -81,23 +77,9 @@ export function TripMenu({ trip, owned, shared, onDetails, onExport, onCopyTripC
             )}
             <ShareControls trip={trip} shared={shared} />
             <button type="button" className={button("white", { block: true })} onClick={onDetails}><FontAwesomeIcon icon={faPen} /> {t.tripDetails}</button>
+            <button type="button" className={button("white", { block: true })} onClick={onCopySecret}><FontAwesomeIcon icon={faKey} /> {t.copyOwnerCode}</button>
+            <p className="mx-0.5 text-meta text-ink-soft">{t.ownerCodeKeep}</p>
           </>
-        )}
-        <Link href={`/trips/${tripId}/report`} className={button("white", { block: true })}><FontAwesomeIcon icon={faFileLines} /> {t.reportOpen}</Link>
-        {owned && (
-          <details className="group">
-            <summary className={disclosureRow}>
-              <span className="flex-1">{t.menuBackup}</span>
-              <FontAwesomeIcon icon={faChevronRight} className={disclosureIcon} />
-            </summary>
-            <div className="flex flex-col gap-2.5">
-              <BackupTrip trip={trip} />
-              <p className="mx-0.5 text-meta text-ink-soft">{t.backupPrivate}</p>
-              <button type="button" className={button("white", { block: true })} onClick={onExport}><FontAwesomeIcon icon={faFileArrowDown} /> {t.downloadBackup}</button>
-              <button type="button" className={button("white", { block: true })} onClick={onCopyTripCode}><FontAwesomeIcon icon={faCopy} /> {t.copyTripCode}</button>
-              <button type="button" className={button("white", { block: true })} onClick={onCopySecret}><FontAwesomeIcon icon={faKey} /> {t.copyOwnerCode}</button>
-            </div>
-          </details>
         )}
         {!owned && <button type="button" className={button("white", { block: true })} onClick={onClaim}><FontAwesomeIcon icon={faKey} /> {t.enterOwnerCode}</button>}
         <button type="button" className={button("danger", { block: true })} onClick={onDelete}><FontAwesomeIcon icon={faTrashCan} /> {t.deleteTrip}</button>

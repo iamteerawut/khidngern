@@ -14,7 +14,7 @@ The covered code is:
 - `calcTrip` and `settle` in `src/lib/calc.ts`
 - `expenseShares` in `src/lib/split.ts`
 
-A change to those functions, or to a caller that depends on their results (`TripHero`, `MyBalance`, `SettleSection`, `summary/page.tsx`), needs this check. A change only to copy, layout, or the share Worker does not.
+A change to those functions, or to a caller that depends on their results (`TripHero`, `SettleSection`, `src/app/trips/[id]/page.tsx`), needs this check. A change only to copy, layout, or the share Worker does not.
 
 Sync commit: `1af2a978b3f21190ce0e9e76776ff04d28ad31ff`
 

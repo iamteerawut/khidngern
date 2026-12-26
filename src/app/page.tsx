@@ -5,10 +5,7 @@ import { faChevronRight, faPlus, faReceipt } from "@fortawesome/free-solid-svg-i
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { EmptyState } from "@/components/EmptyState";
-import { RestoreTrip } from "@/components/CloudBackup";
-import { ImportTripButton } from "@/components/ImportTripButton";
 import { OwnerConflictNotice } from "@/components/OwnerConflictNotice";
 import { StorageNotice } from "@/components/StorageNotice";
 import { InstallPrompt } from "@/components/InstallPrompt";
@@ -67,20 +64,12 @@ function TripGroup({ title, trips }: { title: string; trips: Trip[] }) {
 }
 
 export default function HomePage() {
-  const { trips, ready, createTrip, importTrip, storageIssue } = useTrips();
+  const { trips, ready, createTrip, storageIssue } = useTrips();
   const { t } = useI18n();
   const toast = useToast();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
-  const [pendingImport, setPendingImport] = useState<Trip | null>(null);
   useOfflineStarterPages();
-
-  const applyImport = (trip: Trip) => {
-    const result = importTrip(trip);
-    if (result === "failed") return toast(t.cloudStorage);
-    toast(result === "replaced" ? t.tripReplaced : t.tripImported);
-    router.push(`/trips/${trip.id}`);
-  };
 
   return (
     <main className={pageShell}>
@@ -102,16 +91,6 @@ export default function HomePage() {
       <TripGroup title={t.activeTrips} trips={trips.filter((trip) => trip.status === "active")} />
       <TripGroup title={t.completedTrips} trips={trips.filter((trip) => trip.status === "closed")} />
 
-      <div className="my-3 flex flex-wrap justify-center gap-2">
-        <ImportTripButton
-          className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-jade-deep"
-          onPick={(trip) => {
-            if (trips.some((x) => x.id === trip.id)) setPendingImport(trip);
-            else applyImport(trip);
-          }}
-        />
-        <RestoreTrip />
-      </div>
       <InstallPrompt />
       <div className={bottomBar}>
         <button type="button" className={button("primary", { grow: true })} disabled={storageIssue === "damaged"} onClick={() => setCreating(true)}><FontAwesomeIcon icon={faPlus} /> {t.newTrip}</button>
@@ -127,19 +106,6 @@ export default function HomePage() {
             const trip = await createTrip(d);
             if (!trip) return toast(t.cloudStorage);
             router.push(`/trips/${trip.id}`);
-          }}
-        />
-      )}
-      {pendingImport && (
-        <ConfirmSheet
-          danger
-          title={t.importTrip}
-          message={t.confirmReplaceTrip(pendingImport.name)}
-          confirmLabel={t.replaceTrip}
-          onClose={() => setPendingImport(null)}
-          onConfirm={() => {
-            applyImport(pendingImport);
-            setPendingImport(null);
           }}
         />
       )}

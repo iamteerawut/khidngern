@@ -81,7 +81,7 @@ export interface Trip {
   /** @deprecated Legacy single default rate; migrated into `rates`. */
   rate?: number;
   /**
-   * Full-edit key for this trip. Present only on the owner device (and in an owner backup).
+   * Full-edit key for this trip. Present only on the owner device.
    * Never include this in a guest/share payload.
    */
   ownerSecret?: string;

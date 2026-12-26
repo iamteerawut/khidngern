@@ -2,18 +2,16 @@
 
 Log shared expenses on a trip and see who owes whom. Thai and English UI. It runs in the browser without an account. Owned trips are stored in Cloudflare D1. The browser keeps a local copy so the app still works offline.
 
-- Expenses in any currency (one trip rate per currency, seeded from the market when you create the trip), an optional group fund, and totals by category and by person
+- Expenses in any currency (one trip rate per currency, seeded from the market when you create the trip), an optional group fund, and totals by person
 - **Unequal splits** by shares, percent or amount, with each person's part shown as you type
 - **Trip details:** dates ("Day 3 of 7") and a default currency
 - Per expense: optional category and note; the history can be searched and filtered, and a duplicate bill is flagged
-- Personal settlement instructions, **PromptPay QR** when available, and manual payment records with Undo
+- Balances, who owes whom, and settle-up stay on the trip page, with **PromptPay QR** when available and manual payment records with Undo
 - **Offline and installable (PWA):** works with no signal, including creating a new trip
 - "Who am I": pick yourself once per trip to see what *you* owe and pay in one tap
 - Faster entry: remembers the last payer and split, reuses recent notes, can stay open to add several in a row
-- A printable **report** (save as PDF from the print dialog) and a **JSON trip backup** you can import back; the settle-up receipt as a picture to copy or save
-- **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code
+- **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code. Open the trip link and enter the code to edit on another phone.
 - **Share link**: live view-only updates, QR sharing, stale-write protection and link revocation. Friends see PromptPay QR codes only where you enable them.
-- **Private cloud backup** (optional): an encrypted snapshot accessible for 30 days with its recovery code. Restore creates a separate trip.
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome. The UI and API run together on Cloudflare Workers, with D1 bound on that host.
 
@@ -36,7 +34,7 @@ GitHub Actions runs typecheck, lint, unit tests, the balance check, Worker tests
 ## Structure
 
 ```
-src/app/               routes: / (trips), /trips/[id], its /summary and /report; globals.css holds the Tailwind theme
+src/app/               routes: / (trips) and /trips/[id]; globals.css holds the Tailwind theme
 src/components/        sheets (add expense, people, top-up, share, pay), page sections, small primitives
 src/lib/calc.ts        totals, per-person balances, settle-up (split.ts: who owes what in an unequal split)
 src/lib/rates.ts       trip exchange-rate table, market fetch (Frankfurter), migrate + recalculate
@@ -52,8 +50,7 @@ custom-worker.ts       one Worker: /api/* plus the OpenNext Next.js app
 src/lib/trips-context  local trip cache in React state; owner trips also sync to D1
 src/lib/storage/       localStorage cache (trips.ts) and the store helper (persistent.ts)
 src/lib/promptpay.ts   PromptPay QR payload and ID validation
-src/lib/*.ts           small pure modules, each with tests: trip-dates, duplicates, history-filter, export (CSV), trip-json (backup), expense-defaults, dates, format
-src/lib/slipImage.ts   draws the receipt as a PNG
+src/lib/*.ts           small pure modules, each with tests: trip-dates, duplicates, history-filter, trip-json, expense-defaults, dates, format
 src/lib/i18n/          en.ts is the source of keys; th.ts must match (compile-checked)
 src/lib/ui.ts          shared Tailwind class recipes
 public/sw.js           service worker

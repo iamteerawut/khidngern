@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { settle, type TripTotals } from "@/lib/calc";
 import { localeTag } from "@/lib/dates";
@@ -45,7 +44,7 @@ export function TripHero({ trip, totals, meId, children }: { trip: Trip; totals:
             <PersonalBalance net={net} />
           </div>
           <div className="mb-2 mt-0.5 text-sm">
-            {transfers.length > 0 && <Link href={`/trips/${trip.id}/summary`} className={textLink}>{t.seeWhoPays}</Link>}
+            {transfers.length > 0 && <a href="#settle-up" className={textLink}>{t.seeWhoPays}</a>}
           </div>
         </>
       )}

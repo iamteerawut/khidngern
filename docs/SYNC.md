@@ -1,6 +1,6 @@
 # Share and sync (Cloudflare Worker + D1)
 
-Owned trips live in D1. The same Worker also holds a **view-only** copy so a share link can open on another phone. Optional private backups are stored separately and never served by a trip link.
+Owned trips live in D1. The same Worker also holds a **view-only** copy so a share link can open on another phone. The app keeps owned trips in D1; it does not ask you to export a file or open a report.
 
 - `GET/PUT/DELETE /api/owner/trips/:id` with `Authorization: Bearer <owner code>` reads, replaces, or deletes the full owner trip, including PromptPay IDs. The owner secret itself is not stored.
 - The browser keeps a local cache and uploads owned edits when it is online. A conflict shows both copies; there is no automatic merge.
@@ -16,15 +16,11 @@ Owned trips live in D1. The same Worker also holds a **view-only** copy so a sha
 ## Conflicts and revocation
 
 - The first PUT requires `If-None-Match: *`. GET and successful PUT responses expose an ETag (a quoted revision number); subsequent PUT and DELETE requests require that tag in `If-Match`. D1 checks the owner and previous revision in the same write. Missing conditions return 428; stale writes return 412.
-- Each phone remembers its last acknowledged revision alongside the public snapshot signature. After a lost acknowledgement, an identical server snapshot can safely supply the missing revision. A differing snapshot, including on a legacy device without a revision, pauses publishing until the owner reviews the copies in Share. Download the shared version before explicitly replacing it. There is no automatic merge. Never use the sanitized copy as your only private backup.
+- Each phone remembers its last acknowledged revision alongside the public snapshot signature. After a lost acknowledgement, an identical server snapshot can safely supply the missing revision. A differing snapshot, including on a legacy device without a revision, pauses publishing until the owner reviews the copies in Share. Compare the two copies on screen, then replace the shared copy if this phone should win. There is no automatic merge.
 - **Stop sharing** requires confirmation and the current revision. It clears the server payload and keeps a tombstone to prevent stale uploads from recreating the link. Subscribers receive a final notification and close; subsequent reads return 410. Copies already saved by guests cannot be recalled. Share again by creating a separate trip with a new ID and owner code.
 - Deleting a shared trip from the owner phone first revokes that link. If the revoke fails, the trip stays on the phone. A view-only copy can still be removed from a guest phone without touching the shared link.
 
-## Private cloud backups
-
-In the owner menu, expand Backup and owner code → Private cloud backup. A manual upload encrypts one snapshot (including private payment details, excluding owner credentials) on the device with AES-GCM. Save the recovery code privately: the decryption key is not sent to the server and there is no reset. Anyone with the code can restore or delete the snapshot from Home. Restore creates a new ID and fresh owner credentials; no existing trip is overwritten. Later edits do not update the backup.
-
-The Worker stores ciphertext, a hashed access token and an expiry in D1. GET/DELETE require the token and return 404 after 30 days. Expired records are cleaned up daily at 04:17 UTC and on new uploads. The plaintext limit is 512,000 UTF-8 bytes. The Worker applies separate per-IP rate limits to backup requests (15/min) and trip writes (60/min); these are not a global spending cap.
+The Worker still has the older `/api/backups` endpoints. The app no longer offers a manual cloud-backup upload or restore. Owned trips reopen from D1 with the trip link and owner code.
 
 The Worker builds the guest copy itself, so deploy it again after changing `guestView` (`src/lib/access.ts`).
 
