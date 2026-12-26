@@ -2,7 +2,7 @@ import { baht } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { cx } from "@/lib/ui";
 
-/** Use the same wording for a member's remaining balance on both trip screens. */
+/** Remaining balance wording for the trip list and the trip page. */
 export function PersonalBalance({ net }: { net: number }) {
   const { t } = useI18n();
   const even = Math.abs(net) < 0.005;

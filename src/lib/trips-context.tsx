@@ -22,7 +22,7 @@ interface TripsApi {
   storageIssue: StorageIssue;
   conflicts: OwnerConflict[];
   createTrip: (details: TripDetails) => Promise<Trip | null>;
-  /** Adds the trip, or replaces the one with the same id (restore from backup). */
+  /** Adds the trip, or replaces the one with the same id. */
   importTrip: (trip: Trip) => "created" | "replaced" | "failed";
   /** Replaces a view-only copy with a newer one. Does nothing to a trip this device owns or no longer has. */
   refreshGuest: (trip: Trip) => void;

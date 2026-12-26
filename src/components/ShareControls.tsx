@@ -5,14 +5,12 @@ import { useState } from "react";
 import { isOwner, newOwnerAccess } from "@/lib/access";
 import { calcTrip } from "@/lib/calc";
 import { localeTag } from "@/lib/dates";
-import { downloadText } from "@/lib/download";
 import { baht } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { readSnapshot, type Snapshot } from "@/lib/remote";
 import type { Trip } from "@/lib/types";
 import { markRevoked, shareNow, stopSharing, type ShareRecord } from "@/lib/share";
 import { useToast } from "@/lib/toast";
-import { serializeTrip, tripGuestFileName } from "@/lib/trip-json";
 import { useTrips } from "@/lib/trips-context";
 import { button, textLink } from "@/lib/ui";
 
@@ -76,7 +74,6 @@ export function ShareControls({ trip, shared }: { trip: Trip; shared?: ShareReco
         <div className="space-y-2 rounded-xl bg-sun-soft p-3 wrap-anywhere">
           <p>{t.localVersion}: {trip.name} · {baht(calcTrip(trip).total)}</p>
           <p>{t.remoteVersion}: {review.trip.name} · {baht(calcTrip(review.trip).total)} · {new Date(review.publishedAt).toLocaleString(localeTag(locale))}</p>
-          <button className={textLink} onClick={() => downloadText(tripGuestFileName(review.trip.name), serializeTrip(review.trip, review.publishedAt), "application/json")}>{t.downloadShared}</button>
           <p>{t.replaceWarning}</p>
           <button disabled={busy} className={button("danger", { block: true })} onClick={() => run(() => shareNow(trip, review.revision))}>{t.replaceShared}</button>
         </div>

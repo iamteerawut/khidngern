@@ -3,5 +3,5 @@ export const STARTER_TRIP_ID = "00000000-0000-4000-8000-000000000000";
 
 /** Pages a trip needs when the phone has no signal. */
 export function offlineTripPages(tripId: string) {
-  return [`/trips/${tripId}`, `/trips/${tripId}/summary`, `/trips/${tripId}/report`];
+  return [`/trips/${tripId}`];
 }

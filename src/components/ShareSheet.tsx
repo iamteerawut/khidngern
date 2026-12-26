@@ -1,78 +1,78 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCircleNotch, faClone, faDownload } from "@fortawesome/free-solid-svg-icons";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { faLink } from "@fortawesome/free-solid-svg-icons";
+import { useEffect, useRef, useState } from "react";
+import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
-import type { ToastAction } from "@/lib/toast";
+import { shareNow, type ShareRecord } from "@/lib/share";
 import { button, cx } from "@/lib/ui";
+import { QrCode } from "./QrCode";
+import { ShareControls } from "./ShareControls";
+import type { Trip } from "@/lib/types";
 import { Sheet } from "./Sheet";
 
 interface Props {
-  title: string;
-  image: { filename: string; render: () => Promise<Blob> };
-  toast: (msg: string, action?: ToastAction) => void;
+  trip: Trip;
+  shared?: ShareRecord;
   onClose: () => void;
 }
 
-/** Shows the settle-up receipt as a picture, to copy or save and send from there. */
-export function ShareSheet({ title, image, toast, onClose }: Props) {
+export function ShareSheet({ trip, shared, onClose }: Props) {
   const { t } = useI18n();
-  const [blob, setBlob] = useState<Blob | null>(null);
-  const [failed, setFailed] = useState(false);
+  const toast = useToast();
+  const canShare = !shared?.revoked && !shared?.conflict;
+  const published = canShare && !!shared?.sent && !shared.failed;
+  const publishing = useRef(false);
+  const [busy, setBusy] = useState(canShare && !published);
+  const url = typeof window === "undefined" ? "" : `${window.location.origin}/trips/${trip.id}`;
 
-  // The picture is built once, when the sheet opens (the caller's `image` object is new on every render).
-  const filename = image.filename;
-  const render = useRef(image.render);
   useEffect(() => {
-    let live = true;
-    render.current().then(
-      (b) => live && setBlob(b),
-      () => live && setFailed(true),
-    );
-    return () => { live = false; };
-  }, []);
+    if (!canShare || published || publishing.current) return;
+    publishing.current = true;
+    setBusy(true);
+    void shareNow(trip).then((ok) => {
+      publishing.current = false;
+      setBusy(false);
+      if (!ok) toast(t.shareReviewFailed);
+    });
+  }, [canShare, published, t.shareReviewFailed, toast, trip]);
 
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-
-  // Exactly one clipboard item holding exactly one PNG. (Copying the on-screen <img> by hand also puts an
-  // HTML snippet on the clipboard, and some apps then paste the picture twice.)
-  const canCopy = typeof ClipboardItem !== "undefined" && typeof navigator !== "undefined" && !!navigator.clipboard?.write;
-  const copy = async () => {
-    if (!blob) return;
+  const copyShareLink = async () => {
+    if (!published && !await shareNow(trip)) return toast(t.shareReviewFailed);
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      toast(t.imageCopied);
-      onClose();
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(url);
+      toast(t.shareLinkCopied);
     } catch {
-      toast(t.couldntCopyImage);
+      toast(t.couldntCopyLink);
     }
-  };
-  const save = () => {
-    if (!url) return;
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
   };
 
   return (
-    <Sheet title={title} onClose={onClose}>
-      <div className="mb-3 flex min-h-32 items-center justify-center rounded-xl border border-line bg-white p-2">
-        {url ? (
-          // A generated blob: picture; next/image only serves URLs it can optimise.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={t.slipImageAlt} draggable={false} className="pointer-events-none max-h-[46vh] w-auto max-w-full select-none rounded-lg [-webkit-touch-callout:none]" />
-        ) : failed ? null : (
-          <span className="inline-flex items-center gap-2 text-ink-soft" role="status"><FontAwesomeIcon icon={faCircleNotch} spin />{t.preparingImage}</span>
+    <Sheet title={t.share} onClose={onClose}>
+      <div className="flex flex-col gap-2.5">
+        {canShare && (
+          <>
+            <div className="flex flex-col items-center rounded-xl bg-white p-2.5 text-center [&>svg]:h-auto [&>svg]:max-w-full">
+              {published && url ? (
+                <QrCode value={url} label={t.shareTripQr} />
+              ) : (
+                <div className="grid size-[232px] max-w-full place-items-center text-sm text-ink-soft" role="status">
+                  {busy ? t.sharePreparing : t.shareReviewFailed}
+                </div>
+              )}
+              <p className="text-sm text-ink-soft">{t.shareTripHint}</p>
+            </div>
+            <button type="button" className={button("primary", { block: true })} disabled={busy || !url} onClick={() => void copyShareLink()}>
+              <FontAwesomeIcon icon={faLink} /> {t.copyShareLink}
+            </button>
+            <p className={cx("mx-0.5 text-meta", shared?.failed ? "text-signal" : "text-ink-soft")} role="status">
+              {!shared ? t.shareStartHint : shared.failed ? t.shareBehind : t.shareAuto}
+            </p>
+          </>
         )}
-      </div>
-      <div className="grid grid-cols-2 gap-2.5">
-        {canCopy && (
-          <button className={button("primary")} disabled={!blob} onClick={copy}><FontAwesomeIcon icon={faClone} />{t.copyImage}</button>
-        )}
-        <button className={cx(button(canCopy ? "white" : "primary"), !canCopy && "col-span-2")} disabled={!url} onClick={save}><FontAwesomeIcon icon={faDownload} />{t.saveImage}</button>
+        <ShareControls trip={trip} shared={shared} />
       </div>
     </Sheet>
   );

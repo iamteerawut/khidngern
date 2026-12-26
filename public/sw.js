@@ -9,8 +9,8 @@
  * Trip data is not handled here: the app keeps it in localStorage.
  * Bump VERSION to drop old caches. PAGES must match the name used in src/lib/offline.ts.
  */
-const TRIP_PAGE = /^\/trips\/([0-9a-f-]{36})(\/(?:summary|report))?$/;
-const VERSION = "v2";
+const TRIP_PAGE = /^\/trips\/([0-9a-f-]{36})$/;
+const VERSION = "v3";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 
