@@ -1,7 +1,7 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faEllipsis, faLock, faLockOpen, faPlus, faShareNodes } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faGear, faLock, faLockOpen, faPlus, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -20,6 +20,7 @@ import { PersonCard } from "@/components/PersonCard";
 import { RecentExpenses } from "@/components/RecentExpenses";
 import { OwnerConflictNotice } from "@/components/OwnerConflictNotice";
 import { SettleSection } from "@/components/SettleSection";
+import { ShareSheet } from "@/components/ShareSheet";
 import { StorageNotice } from "@/components/StorageNotice";
 import { TopupSheet } from "@/components/TopupSheet";
 import { TripDetailsSheet } from "@/components/TripDetailsSheet";
@@ -30,7 +31,6 @@ import { WhoAmI } from "@/components/WhoAmI";
 import { isOwner } from "@/lib/access";
 import { calcTrip, settle, type Transfer } from "@/lib/calc";
 import { useI18n } from "@/lib/i18n";
-import { shareNow } from "@/lib/share";
 import { useShareRecord } from "@/lib/use-share";
 import { useMe } from "@/lib/me";
 import { useOfflineTripPages } from "@/lib/offline";
@@ -40,7 +40,7 @@ import type { Expense, Trip } from "@/lib/types";
 import { bottomBar, button, cx, iconButton, pageShell, sectionHead } from "@/lib/ui";
 
 type Modal =
-  | { kind: "members" | "topup" | "history" | "menu" | "details" | "confirmDelete" | "claim" | "ownerCode" | "confirmClose" }
+  | { kind: "members" | "topup" | "history" | "menu" | "share" | "details" | "confirmDelete" | "claim" | "ownerCode" | "confirmClose" }
   | { kind: "expense"; editing: Expense | null; fromHistory?: boolean }
   | null;
 
@@ -98,19 +98,6 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
     }
   };
 
-  const copyShareLink = async () => {
-    if (!await shareNow(trip)) return toast(t.shareReviewFailed);
-    const url = `${location.origin}/trips/${trip.id}`;
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
-      await navigator.clipboard.writeText(url);
-      toast(t.shareLinkCopied);
-      if (shared) close();
-    } catch {
-      toast(t.couldntCopyLink);
-    }
-  };
-
   const saveExpense = (e: Expense, { another }: { another: boolean }) => {
     update((tr) => withExpense(tr, e));
     if (!another) leaveExpense();
@@ -131,19 +118,32 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
         title={trip.name}
         sub={<><span className={cx("inline-block size-[9px] rounded-full", closed ? "bg-ink-soft" : "bg-jade")} />{closed ? t.statusClosed : t.statusActive}</>}
         right={
-          <button
-            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-2.5 text-sm font-semibold"
-            onClick={() => setModal({ kind: "menu" })}
-            aria-label={owned ? [t.share, t.options].join(" · ") : t.options}
-          >
-            {owned && <><FontAwesomeIcon icon={faShareNodes} className="text-jade-deep" />{t.share}</>}
-            <FontAwesomeIcon icon={faEllipsis} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {owned && (
+              <button
+                type="button"
+                className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-2.5 text-sm font-semibold"
+                onClick={() => setModal({ kind: "share" })}
+                aria-label={t.share}
+              >
+                <FontAwesomeIcon icon={faShareNodes} className="text-jade-deep" />
+                {t.share}
+              </button>
+            )}
+            <button
+              type="button"
+              className={iconButton}
+              onClick={() => setModal({ kind: "menu" })}
+              aria-label={t.settings}
+            >
+              <FontAwesomeIcon icon={faGear} />
+            </button>
+          </div>
         }
       />
 
       {owned && shared?.conflict && (
-        <button type="button" className="mb-2 w-full rounded-xl bg-sun-soft p-2.5 text-left text-xs text-sun-ink" onClick={() => setModal({ kind: "menu" })}>
+        <button type="button" className="mb-2 w-full rounded-xl bg-sun-soft p-2.5 text-left text-xs text-sun-ink" onClick={() => setModal({ kind: "share" })}>
           {t.shareConflict} <strong>{t.reviewShared} ›</strong>
         </button>
       )}
@@ -219,15 +219,15 @@ function TripScreen({ id, trip, api }: { id: string; trip: Trip; api: TripApi })
       {modal?.kind === "expense" && owned && (
         <ExpenseSheet trip={trip} editing={modal.editing} meId={me.meId} onClose={leaveExpense} onSave={saveExpense} onDelete={deleteExpense} />
       )}
+      {modal?.kind === "share" && owned && (
+        <ShareSheet trip={trip} shared={shared} onClose={close} />
+      )}
       {modal?.kind === "menu" && (
         <TripMenu
-          trip={trip}
           owned={owned}
-          shared={shared}
           onClose={close}
           onDetails={() => setModal({ kind: "details" })}
           onCopySecret={() => void copyOwnerCode()}
-          onCopyShareLink={() => void copyShareLink()}
           onClaim={() => setModal({ kind: "claim" })}
           onDelete={() => setModal({ kind: "confirmDelete" })}
         />

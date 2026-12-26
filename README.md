@@ -11,7 +11,7 @@ Log shared expenses on a trip and see who owes whom. Thai and English UI. It run
 - "Who am I": pick yourself once per trip to see what *you* owe and pay in one tap
 - Faster entry: remembers the last payer and split, reuses recent notes, can stay open to add several in a row
 - **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code. Open the trip link and enter the code to edit on another phone.
-- **Share link**: live view-only updates, QR sharing, stale-write protection and link revocation. Friends see PromptPay QR codes only where you enable them.
+- **Share**: a sheet with the view-only link and QR code together. Live updates, stale-write protection and link revocation stay there. Trip details and the owner code are in **Settings**. Friends see PromptPay QR codes only where you enable them.
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome. The UI and API run together on Cloudflare Workers, with D1 bound on that host.
 

@@ -31,4 +31,4 @@ Preconditions:
 - `All settled. Nothing left to pay.` means a payment was already recorded. That is not the even state, and it is not this recipe.
 - The transfer is on the trip page. There is no `Summary` button in the normal flow.
 - Do not mark the transfer paid. A recorded payment removes the row and changes the proof.
-- The trip list, trip options, and trip page must not offer `Import trip`, `Report and export`, `Download trip backup (JSON)`, or `Copy backup code (full access)`.
+- The trip list, share sheet, settings sheet, and trip page must not offer `Import trip`, `Report and export`, `Download trip backup (JSON)`, or `Copy backup code (full access)`.
