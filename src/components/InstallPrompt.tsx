@@ -17,10 +17,10 @@ export function InstallPrompt() {
 
   return (
     <>
-      <button className="mb-3 flex min-h-[60px] w-full items-center gap-3 rounded-[18px] bg-white p-3.5" onClick={() => (kind === "prompt" ? void install() : setSteps(true))}>
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-mist text-ink-soft" aria-hidden><FontAwesomeIcon icon={faMobileScreenButton} /></span>
+      <button className="mb-2 flex min-h-12 w-full items-center gap-2 rounded-xl bg-white px-3 py-2" onClick={() => (kind === "prompt" ? void install() : setSteps(true))}>
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-mist text-ink-soft" aria-hidden><FontAwesomeIcon icon={faMobileScreenButton} /></span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <b className="font-semibold">{t.installApp}</b>
+          <b className="text-sm font-semibold">{t.installApp}</b>
           <small className="text-meta text-ink-soft">{t.installBody}</small>
         </span>
         <FontAwesomeIcon icon={faChevronRight} className="text-xs text-ink-soft" aria-hidden />

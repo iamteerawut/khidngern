@@ -66,7 +66,7 @@ export function AmountPad({ amount, onAmount, currency, rate, thb, currencies, o
         {/* The amount has its own line, so it never competes with the currency button or moves while typing. */}
         {currencies.length > 1 && <CurrencySelect value={currency} options={currencies} onChange={onCurrency} />}
         <div
-          className={cx("flex min-h-12 items-center justify-center gap-2 whitespace-nowrap font-bold tracking-tight [@media(min-height:680px)]:min-h-16", amount.length > 9 ? "text-2xl" : amount.length > 7 ? "text-3xl" : "text-4xl [@media(min-height:680px)]:text-5xl")}
+          className={cx("flex min-h-11 items-center justify-center gap-2 whitespace-nowrap font-semibold tracking-tight [@media(min-height:680px)]:min-h-14", amount.length > 9 ? "text-xl" : amount.length > 7 ? "text-2xl" : "text-3xl [@media(min-height:680px)]:text-4xl")}
           aria-live="polite"
         >
           <span className="text-[0.65em] font-medium text-ink-soft">{getCurrency(currency).sym}</span>

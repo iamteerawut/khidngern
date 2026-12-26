@@ -48,7 +48,7 @@ export function TripMenu({ trip, owned, shared, onDetails, onExport, onCopyTripC
     };
     return (
       <Sheet key="qr" title={t.shareTripQr} onClose={() => setShowQr(false)}>
-        <div className="mb-3 flex flex-col items-center rounded-2xl bg-white p-3 text-center [&>svg]:h-auto [&>svg]:max-w-full">
+        <div className="mb-2 flex flex-col items-center rounded-xl bg-white p-2.5 text-center [&>svg]:h-auto [&>svg]:max-w-full">
           <QrCode value={url} label={t.shareTripQr} />
           <p className="text-sm text-ink-soft">{t.shareTripHint}</p>
         </div>

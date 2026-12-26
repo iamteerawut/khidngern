@@ -64,14 +64,14 @@ export function PayQrSheet({ trip, transfer, update, toast, canEdit, onClose }: 
       </div>
 
       {to.promptPayId ? (
-        <div className="mx-auto flex w-fit max-w-full text-center [&>svg]:h-auto [&>svg]:max-w-full flex-col items-center gap-2 rounded-2xl border border-line bg-white p-3">
+        <div className="mx-auto flex w-fit max-w-full text-center [&>svg]:h-auto [&>svg]:max-w-full flex-col items-center gap-1.5 rounded-xl border border-line bg-white p-2.5">
           <QrCode value={promptPayPayload(to.promptPayId, amount)} label={`${t.promptPay} ${to.name} ${baht(amount)}`} />
           <div className="text-sm font-medium">{t.promptPay} · {maskPromptPayId(to.promptPayId)}</div>
           <div className="text-meta text-ink-soft">{t.scanToPay}</div>
           <p className="max-w-64 text-meta text-sun-ink">{t.checkRecipient}</p>
         </div>
       ) : (
-        <div className="rounded-2xl border-[1.5px] border-dashed border-line bg-white p-4">
+        <div className="rounded-xl border border-dashed border-line bg-white p-3">
           <p className="text-ink-soft">{t.noPromptPay(to.name)}</p>
           {canEdit && (
             <>

@@ -33,32 +33,32 @@ export function TripHero({ trip, totals, meId, children }: { trip: Trip; totals:
   return (
     <div className={card}>
       {when && (
-        <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-soft">
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
           <span>{when}</span>
-          {progressText && <span className="rounded-full bg-mist px-2.5 py-0.5 text-meta font-medium text-ink-soft">{progressText}</span>}
+          {progressText && <span className="rounded-full bg-mist px-2 py-0.5 text-meta font-medium text-ink-soft">{progressText}</span>}
         </div>
       )}
 
       {hasActivity && meId && (
         <>
-          <div className="text-2xl min-[420px]:text-3xl tracking-tight">
+          <div className="text-2xl tracking-tight">
             <PersonalBalance net={net} />
           </div>
-          <div className="mb-3 mt-1 text-sm">
+          <div className="mb-2 mt-0.5 text-sm">
             {transfers.length > 0 && <Link href={`/trips/${trip.id}/summary`} className={textLink}>{t.seeWhoPays}</Link>}
           </div>
         </>
       )}
       {hasActivity && !meId && (
         <>
-          <div className="text-sm text-ink-soft">{t.settleUp}</div>
+          <div className="text-xs text-ink-soft">{t.settleUp}</div>
           {transfers.length === 0 ? (
-            <div className="mb-3 mt-0.5 text-3xl font-bold tracking-tight text-jade-deep">{t.youAreEven}</div>
+            <div className="mb-2 mt-0.5 text-2xl font-semibold tracking-tight text-jade-deep">{t.youAreEven}</div>
           ) : (
-            <div className="mb-3 mt-0.5 space-y-1.5">
+            <div className="mb-2 mt-0.5 space-y-1">
               {transfers.slice(0, 2).map((x) => (
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 wrap-anywhere text-xl font-bold tracking-tight" key={x.from + x.to}>
-                  <span>{name(x.from)} <span className="text-base font-semibold text-ink-soft">{t.pays}</span> {name(x.to)}</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 wrap-anywhere text-lg font-semibold tracking-tight" key={x.from + x.to}>
+                  <span>{name(x.from)} <span className="text-sm font-medium text-ink-soft">{t.pays}</span> {name(x.to)}</span>
                   <span className="ml-auto">{baht(x.amount)}</span>
                 </div>
               ))}
@@ -69,13 +69,13 @@ export function TripHero({ trip, totals, meId, children }: { trip: Trip; totals:
 
       {hasActivity ? (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="text-sm text-ink-soft">{t.totalSpent}</span>
-          <span className="ml-auto wrap-anywhere text-xl font-bold tracking-tight">{baht(total)}</span>
+          <span className="text-xs text-ink-soft">{t.totalSpent}</span>
+          <span className="ml-auto wrap-anywhere text-lg font-semibold tracking-tight">{baht(total)}</span>
         </div>
       ) : (
         <>
-          <div className="text-sm text-ink-soft">{t.totalSpent}</div>
-          <div className="mt-0.5 wrap-anywhere text-4xl font-bold tracking-tight">{baht(total)}</div>
+          <div className="text-xs text-ink-soft">{t.totalSpent}</div>
+          <div className="mt-0.5 wrap-anywhere text-3xl font-semibold tracking-tight">{baht(total)}</div>
         </>
       )}
       {children}

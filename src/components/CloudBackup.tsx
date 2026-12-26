@@ -11,7 +11,7 @@ import { useTrips } from "@/lib/trips-context";
 import type { Trip } from "@/lib/types";
 import { button, hint, textInput } from "@/lib/ui";
 
-const summary = "cursor-pointer py-3 text-sm font-semibold text-jade-deep";
+const summary = "cursor-pointer py-2 text-sm font-semibold text-jade-deep";
 const panel = "flex flex-col gap-2.5 text-left";
 
 export function BackupTrip({ trip }: { trip: Trip }) {
@@ -100,7 +100,7 @@ export function RestoreTrip() {
   }
 
   return (
-    <details className="mt-3" onToggle={(e) => {
+    <details className="mt-2" onToggle={(e) => {
       if (!e.currentTarget.open) {
         setConfirming(false);
         setCode("");

@@ -1,4 +1,5 @@
 import { guestView, hashOwnerSecret } from "./access.ts";
+import { bearerSecret, hashesEqual, reply, revisionGate } from "./http.ts";
 import { closedTripLocked, ownerTripPayload, ownerTripSignature, partsFromTrip, tripFromParts, tripRefsOk, type OwnerTripParts, type ShareState } from "./owner-trip.ts";
 import { MAX_TRIP_BODY } from "./trip-api.ts";
 import { parseTripJson, serializeTrip } from "./trip-json.ts";
@@ -49,50 +50,6 @@ export function memoryOwnerStore(init: Record<string, OwnerTripParts> = {}): Own
   };
 }
 
-const cors = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, PUT, DELETE, OPTIONS",
-  "access-control-allow-headers": "authorization, content-type, if-match, if-none-match",
-  "access-control-expose-headers": "ETag",
-  "cache-control": "no-store, no-transform",
-};
-
-const jsonHeaders = { ...cors, "content-type": "application/json; charset=utf-8" };
-const tag = (revision: number) => '"' + revision + '"';
-
-function reply(status: number, body?: string, revision?: number) {
-  const headers = new Headers(body ? jsonHeaders : cors);
-  if (revision !== undefined) headers.set("ETag", tag(revision));
-  return new Response(body ?? null, { status, headers });
-}
-
-function bytesEqual(left: ArrayBuffer, right: ArrayBuffer): boolean {
-  const subtle = crypto.subtle as SubtleCrypto & { timingSafeEqual?: (a: BufferSource, b: BufferSource) => boolean };
-  if (typeof subtle.timingSafeEqual === "function") return subtle.timingSafeEqual(left, right);
-  const a = new Uint8Array(left);
-  const b = new Uint8Array(right);
-  let diff = a.length ^ b.length;
-  const n = Math.max(a.length, b.length);
-  for (let i = 0; i < n; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  return diff === 0;
-}
-
-async function hashesEqual(a: string, b: string): Promise<boolean> {
-  const enc = new TextEncoder();
-  const [left, right] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(a)),
-    crypto.subtle.digest("SHA-256", enc.encode(b)),
-  ]);
-  return bytesEqual(left, right);
-}
-
-function bearerSecret(request: Request): string | null {
-  const raw = request.headers.get("authorization");
-  if (!raw) return null;
-  const match = raw.match(/^Bearer\s+(\S+)$/i);
-  return match?.[1] ?? null;
-}
-
 export function serializeOwnerTrip(trip: Trip, exportedAt = Date.now()): string {
   return serializeTrip(ownerTripPayload(trip), exportedAt);
 }
@@ -105,7 +62,6 @@ export function serializePublishedTrip(trip: Trip, exportedAt = Date.now()): str
 export async function handleOwnerRequest(request: Request, id: string, store: OwnerStore, now = Date.now()): Promise<Response> {
   if (request.method === "OPTIONS") return reply(204);
   const secret = bearerSecret(request);
-  if (request.method === "GET" && !secret) return reply(401, JSON.stringify({ error: "unauthorized" }));
   if (!secret) return reply(401, JSON.stringify({ error: "unauthorized" }));
   const secretHash = await hashOwnerSecret(secret);
 
@@ -142,14 +98,8 @@ export async function handleOwnerRequest(request: Request, id: string, store: Ow
   if (existing?.parts.trip.shareState === "revoked" && !deleting) return reply(410, JSON.stringify({ error: "revoked" }));
   if (deleting && !existing) return reply(404, JSON.stringify({ error: "notFound" }));
 
-  const match = request.headers.get("if-match");
-  const none = request.headers.get("if-none-match");
-  if (match === null && none === null) return reply(428, JSON.stringify({ error: "preconditionRequired" }));
-  if (existing) {
-    if (match !== tag(existing.parts.trip.revision) || none !== null) return reply(412, JSON.stringify({ error: "conflict" }));
-  } else if (none !== "*" || match !== null) {
-    return reply(412, JSON.stringify({ error: "conflict" }));
-  }
+  const gate = revisionGate(request.headers, existing?.parts.trip.revision);
+  if (gate !== "ok") return reply(gate, JSON.stringify({ error: gate === 428 ? "preconditionRequired" : "conflict" }));
 
   if (deleting) {
     const removed = await store.remove(id, secretHash, existing!.parts.trip.revision);

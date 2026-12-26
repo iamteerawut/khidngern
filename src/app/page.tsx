@@ -37,16 +37,16 @@ function TripRow({ trip }: { trip: Trip }) {
   const dates = trip.startDate && formatRange(trip.startDate, trip.endDate, localeTag(locale));
 
   return (
-    <Link href={`/trips/${trip.id}`} className="flex items-center gap-3 bg-white p-4 active:bg-mist">
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+    <Link href={`/trips/${trip.id}`} className="flex items-center gap-2 bg-white px-3 py-2.5 active:bg-mist">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-center gap-2">
-          <b className={cx(ellipsis, "text-lg")}>{trip.name}</b>
-          {!isOwner(trip) && <span className="shrink-0 rounded-full bg-mist px-2 py-0.5 text-meta text-ink-soft">{t.viewOnly}</span>}
+          <b className={cx(ellipsis, "text-base font-semibold")}>{trip.name}</b>
+          {!isOwner(trip) && <span className="shrink-0 rounded-full bg-mist px-1.5 py-0.5 text-meta text-ink-soft">{t.viewOnly}</span>}
         </span>
-        <small className="text-sm text-ink-soft">{[t.memberCount(trip.members.length), dates].filter(Boolean).join(" · ")}</small>
-        <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
+        <small className="text-xs text-ink-soft">{[t.memberCount(trip.members.length), dates].filter(Boolean).join(" · ")}</small>
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 wrap-anywhere">
           {balance !== null && <PersonalBalance net={balance} />}
-          <span className={balance === null ? "font-semibold" : "text-meta text-ink-soft"}>{t.slipTotal} {baht(total)}</span>
+          <span className={balance === null ? "text-sm font-semibold" : "text-meta text-ink-soft"}>{t.slipTotal} {baht(total)}</span>
         </span>
       </span>
       <FontAwesomeIcon icon={faChevronRight} className="text-xs text-ink-soft" />
@@ -89,22 +89,22 @@ export default function HomePage() {
       <OwnerConflictNotice />
 
       {!ready && (
-        <div className="animate-pulse space-y-2" role="status" aria-busy>
-          <div className="h-[76px] rounded-2xl bg-line" /><div className="h-[76px] rounded-2xl bg-line" />
+        <div className="animate-pulse space-y-1.5" role="status" aria-busy>
+          <div className="h-14 rounded-xl bg-line" /><div className="h-14 rounded-xl bg-line" />
         </div>
       )}
       {ready && trips.length === 0 && storageIssue !== "damaged" && (
         <EmptyState icon={faReceipt} title={t.noTrips}>
           <p>{t.noTripsHint}</p>
-          <p className="text-sm">{t.localModeNote}</p>
+          <p className="text-xs">{t.localModeNote}</p>
         </EmptyState>
       )}
       <TripGroup title={t.activeTrips} trips={trips.filter((trip) => trip.status === "active")} />
       <TripGroup title={t.completedTrips} trips={trips.filter((trip) => trip.status === "closed")} />
 
-      <div className="my-4 flex flex-wrap justify-center gap-2">
+      <div className="my-3 flex flex-wrap justify-center gap-2">
         <ImportTripButton
-          className="flex min-h-12 items-center gap-2 px-3 font-semibold text-jade-deep"
+          className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-jade-deep"
           onPick={(trip) => {
             if (trips.some((x) => x.id === trip.id)) setPendingImport(trip);
             else applyImport(trip);

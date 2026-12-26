@@ -87,7 +87,7 @@ export function MembersSheet({ trip, update, toast, onClose, meId, onSetMe, read
       )}
       {trip.members.length === 0 && <div className={emptyMsg}>{t.noPeople}</div>}
       {[...trip.members].sort((a, b) => Number(b.id === meId) - Number(a.id === meId)).map((m) => (
-        <div className="mb-2 rounded-[14px] border border-line bg-white py-1 pl-3 pr-1" key={m.id}>
+        <div className="mb-1.5 rounded-xl border border-line bg-white py-0.5 pl-2.5 pr-1" key={m.id}>
           <div className="flex items-center gap-2.5">
             <Avatar member={m} />
             {readOnly ? (

@@ -16,7 +16,7 @@ export function PeopleStrip({ members, meId, onOpen }: { members: Member[]; meId
   const you = members.find((m) => m.id === meId);
 
   return (
-    <button type="button" className="mt-3 flex min-h-12 w-full items-center gap-3 border-t border-line pt-3 text-left" onClick={onOpen} aria-label={`${t.people}: ${t.memberCount(members.length)}`}>
+    <button type="button" className="mt-2 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2 text-left" onClick={onOpen} aria-label={`${t.people}: ${t.memberCount(members.length)}`}>
       <span className="flex shrink-0 pr-1" aria-hidden>
         {shown.map((m, i) => (
           <span key={m.id} className={i === 0 ? "relative" : "relative -ml-2"} style={{ zIndex: shown.length - i }}>

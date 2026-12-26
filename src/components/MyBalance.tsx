@@ -22,9 +22,9 @@ export function MyBalance({ trip, meId, canEdit, onPay }: { trip: Trip; meId: st
   const name = (id: string) => displayName(trip.members.find((m) => m.id === id), meId, t);
 
   return (
-    <section className={cx(card, "!mb-3")} aria-label={t.settleUp}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-sm text-ink-soft">{t.settleUp}</div>
+    <section className={card} aria-label={t.settleUp}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-xs text-ink-soft">{t.settleUp}</div>
         {mine.length > MAX_ROWS && <Link href={`/trips/${trip.id}/summary`} className={textLink}>{t.summary}</Link>}
       </div>
       <div className="divide-y divide-line">

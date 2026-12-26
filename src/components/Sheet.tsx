@@ -116,16 +116,16 @@ export function Sheet({ title, onClose, children, footer, dock, wide, topSignal,
         transition: drag !== null ? "none" : `transform ${EXIT_MS}ms ease-in`,
       }}
     >
-      <div className="shrink-0 cursor-grab touch-none px-4 pb-1 pt-2.5 [@media(max-height:500px)]:pb-0 [@media(max-height:500px)]:pt-1.5" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-        <div className="mx-auto h-[5px] w-11 rounded-full bg-[#c6cfcb]" />
+      <div className="shrink-0 cursor-grab touch-none px-3 pb-0.5 pt-2 [@media(max-height:500px)]:pt-1" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <div className="mx-auto h-1 w-10 rounded-full bg-[#c6cfcb]" />
       </div>
-      <div className="mb-2 flex shrink-0 items-center px-4 [@media(max-height:500px)]:mb-1">
-        <h1 id={titleId} className="flex-1 text-xl font-bold">{title}</h1>
+      <div className="mb-1.5 flex shrink-0 items-center px-3">
+        <h1 id={titleId} className="flex-1 text-lg font-semibold">{title}</h1>
         <button type="button" className={iconButton} onClick={dismiss} aria-label={t.close}><FontAwesomeIcon icon={faXmark} /></button>
       </div>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">{children}</div>
-      {dock && <div className="shrink-0 bg-mist px-4 pb-1 pt-1">{dock}</div>}
-      {footer && <div className="shrink-0 border-t border-line bg-mist px-4 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3">{footer}</div>}
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2">{children}</div>
+      {dock && <div className="shrink-0 bg-mist px-3 pb-1 pt-1">{dock}</div>}
+      {footer && <div className="shrink-0 border-t border-line bg-mist px-3 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2">{footer}</div>}
     </dialog>
   );
 }

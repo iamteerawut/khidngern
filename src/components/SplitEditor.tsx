@@ -51,7 +51,7 @@ export function SplitEditor({ members, choice, onChoice, weights, onWeight, curr
     <div className="mt-3">
       <Segmented options={options} value={choice} onChange={onChoice} label={t.splitHow} fill />
       {custom && (
-        <div className="mt-2.5 rounded-2xl border border-line bg-white">
+        <div className="mt-2 rounded-xl border border-line bg-white">
           {members.map((m) => (
             <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 last:border-b-0" key={m.id}>
               <Avatar member={m} />

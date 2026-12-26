@@ -59,7 +59,7 @@ export function ShareSheet({ title, image, toast, onClose }: Props) {
 
   return (
     <Sheet title={title} onClose={onClose}>
-      <div className="mb-4 flex min-h-40 items-center justify-center rounded-2xl border border-line bg-white p-2">
+      <div className="mb-3 flex min-h-32 items-center justify-center rounded-xl border border-line bg-white p-2">
         {url ? (
           // A generated blob: picture; next/image only serves URLs it can optimise.
           // eslint-disable-next-line @next/next/no-img-element
