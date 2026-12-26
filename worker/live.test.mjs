@@ -23,6 +23,7 @@ async function localWorker(t, notifications = true, legacyId) {
       .bind(legacyId, await hashOwnerSecret("test-owner"), body, 1).run();
   }
   await DB.exec(await readFile("migrations/0002_trip_revisions.sql", "utf8"));
+  for (const sql of (await readFile("migrations/0004_owner_trips.sql", "utf8")).split(";")) if (sql.trim()) await DB.prepare(sql).run();
   return mf;
 }
 

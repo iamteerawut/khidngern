@@ -1,6 +1,6 @@
 # Khidngern (คิดเงิน)
 
-Log shared expenses on a trip and see who owes whom. Thai and English UI. It runs in the browser without an account. Trips stay on this device unless you explicitly share or back them up.
+Log shared expenses on a trip and see who owes whom. Thai and English UI. It runs in the browser without an account. Owned trips are stored in Cloudflare D1. The browser keeps a local copy so the app still works offline.
 
 - Expenses in any currency (one trip rate per currency, seeded from the market when you create the trip), an optional group fund, and totals by category and by person
 - **Unequal splits** by shares, percent or amount, with each person's part shown as you type
@@ -12,10 +12,10 @@ Log shared expenses on a trip and see who owes whom. Thai and English UI. It run
 - Faster entry: remembers the last payer and split, reuses recent notes, can stay open to add several in a row
 - A printable **report** (save as PDF from the print dialog) and a **JSON trip backup** you can import back; the settle-up receipt as a picture to copy or save
 - **Owner code** on this phone: guests can look, not edit or mark paid, until they enter the code
-- **Share link** (optional Cloudflare Worker): live view-only updates, QR sharing, stale-write protection and link revocation. Friends see PromptPay QR codes only where you enable them.
+- **Share link**: live view-only updates, QR sharing, stale-write protection and link revocation. Friends see PromptPay QR codes only where you enable them.
 - **Private cloud backup** (optional): an encrypted snapshot accessible for 30 days with its recovery code. Restore creates a separate trip.
 
-Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome.
+Built with Next.js (App Router), TypeScript, Tailwind CSS v4 and FontAwesome. The UI and API run together on Cloudflare Workers, with D1 bound on that host.
 
 ## Run it
 
@@ -43,11 +43,14 @@ src/lib/rates.ts       trip exchange-rate table, market fetch (Frankfurter), mig
 src/lib/trip-ops.ts    every change to a trip as a pure function (add an expense, a person, a payment…)
 src/lib/expense-form.ts  turns the add-expense form into the stored expense
 src/lib/access.ts      owner secret, guest view (no PromptPay), claim, migrate
-src/lib/trip-api.ts    Worker GET/PUT for a view-only trip (D1 behind worker/index.ts)
-src/lib/remote.ts      app client for that API
-worker/                Cloudflare Worker: cf config, D1 schema, GET/PUT /api/trips/:id
-src/lib/trips-context  the trips on this device in React state; use-trip.ts is one trip by id
-src/lib/storage/       localStorage: the trips (trips.ts), the store helper (persistent.ts)
+src/lib/owner-api.ts   owner GET/PUT/DELETE for the full trip in D1
+src/lib/trip-api.ts    guest GET/PUT for a view-only trip
+src/lib/remote.ts      app client for the guest API
+src/lib/owner-remote.ts  app client for the owner API
+worker/                Cloudflare API: D1 schema, owner tables, guest share, backups, live updates
+custom-worker.ts       one Worker: /api/* plus the OpenNext Next.js app
+src/lib/trips-context  local trip cache in React state; owner trips also sync to D1
+src/lib/storage/       localStorage cache (trips.ts) and the store helper (persistent.ts)
 src/lib/promptpay.ts   PromptPay QR payload and ID validation
 src/lib/*.ts           small pure modules, each with tests: trip-dates, duplicates, history-filter, export (CSV), trip-json (backup), expense-defaults, dates, format
 src/lib/slipImage.ts   draws the receipt as a PNG
@@ -64,4 +67,11 @@ Unit tests run on Node's built-in TypeScript support, so files under `src/lib` t
 
 ## Deploy
 
-The UI can still be imported in Vercel. Trip share/sync is a Cloudflare Worker + D1; see [Share and sync](docs/SYNC.md). Deploy the Worker from `worker/` (`npm run worker:deploy` after `cf auth login`). Set `NEXT_PUBLIC_SYNC_URL` to the Worker origin when they are on different hosts.
+The app is one Cloudflare Worker: OpenNext serves the Next.js UI, and the same Worker handles `/api/*` with a D1 binding. Leave `NEXT_PUBLIC_SYNC_URL` empty so the browser calls that same host.
+
+```bash
+npm run preview   # local Workers preview after an OpenNext build
+npm run deploy    # needs Cloudflare access; do not run this without it
+```
+
+Apply D1 migrations from `worker/migrations/` before the first deploy of a schema change. The older `worker/` deploy path remains for the API tests. Do not put the owner code in the share URL.

@@ -9,6 +9,7 @@ import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { EmptyState } from "@/components/EmptyState";
 import { RestoreTrip } from "@/components/CloudBackup";
 import { ImportTripButton } from "@/components/ImportTripButton";
+import { OwnerConflictNotice } from "@/components/OwnerConflictNotice";
 import { StorageNotice } from "@/components/StorageNotice";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { LangToggle } from "@/components/LangToggle";
@@ -85,6 +86,7 @@ export default function HomePage() {
     <main className={pageShell}>
       <PageHeader title={t.appName} sub={<span className="truncate">{t.appTagline}</span>} right={<LangToggle />} />
       <StorageNotice />
+      <OwnerConflictNotice />
 
       {!ready && (
         <div className="animate-pulse space-y-2" role="status" aria-busy>

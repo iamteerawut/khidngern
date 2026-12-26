@@ -1,6 +1,9 @@
 # Share and sync (Cloudflare Worker + D1)
 
-Trips still live on the phone first. The Worker holds a **view-only** copy so a share link can open on another phone. Optional private backups are stored separately and never served by a trip link.
+Owned trips live in D1. The same Worker also holds a **view-only** copy so a share link can open on another phone. Optional private backups are stored separately and never served by a trip link.
+
+- `GET/PUT/DELETE /api/owner/trips/:id` with `Authorization: Bearer <owner code>` reads, replaces, or deletes the full owner trip, including PromptPay IDs. The owner secret itself is not stored.
+- The browser keeps a local cache and uploads owned edits when it is online. A conflict shows both copies; there is no automatic merge.
 
 - `GET /api/trips/:id` returns the guest JSON: no owner code, and a PromptPay ID only for people with **Show QR on the shared link** turned on. Anyone with the link can read those IDs.
 - `PUT /api/trips/:id` with `Authorization: Bearer <owner code>` creates or replaces that copy. The Worker strips the secret and the other PromptPay IDs before saving.
@@ -27,29 +30,21 @@ The Worker builds the guest copy itself, so deploy it again after changing `gues
 
 ## Local verification and rollout
 
-Run `npm test` and `npm --prefix worker test` from the root. The Worker suite builds locally and uses Miniflare with temporary D1 storage. For browser tests, explicitly set `NEXT_PUBLIC_SYNC_URL` to the loopback Worker **before** launching Next; `.env.local` may point to production. Share a new trip, open the link in a second browser profile, then add an expense. Check the guest sees the expense and updated balance without reloading, and catches up after going offline during a second edit.
+Run `npm test` and `npm --prefix worker test` from the root. The Worker suite builds the API locally and uses Miniflare with temporary D1 storage. `npm run preview` serves the OpenNext UI and the same `/api/*` handlers in the Workers runtime. `next dev` still runs the UI locally; owner writes stay in the browser cache and write queue until `/api` is reachable.
 
-For an existing database, apply migrations `0002_trip_revisions.sql` and `0003_backups.sql` **before** deploying the updated Worker and then the frontend. Existing rows start at revision 1. Release the two builds together: older clients cannot publish without conditional headers and should reload. Do not roll back to an unconditional writer after revoking a link. Confirm the `TripLive` export, rate-limit bindings and scheduled cleanup are present. Check the account's [Durable Objects limits and pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) and Worker/D1 usage before rollout. Each subscription checks D1 and each notified guest reads the current snapshot. The guest copy is not a private backup or a multi-editor merge system.
+For an existing database, apply `0002_trip_revisions.sql`, `0003_backups.sql`, and `0004_owner_trips.sql` **before** deploying the combined Worker. Existing guest rows start at revision 1. Do not roll back to an unconditional writer after revoking a link. Confirm the `TripLive` export, rate-limit bindings and scheduled cleanup are present. Check the account's [Durable Objects limits and pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) and Worker/D1 usage before rollout.
 
-## Deploy the Worker
+## Deploy
 
-The handler is `worker/index.ts`. Config lives in `worker/` so `cf` never takes over the Next.js app. D1 is bound as `DB` to a Worker named `khidngern`. The complete schema is in `worker/schema.sql`; use the numbered migrations in `worker/migrations/` for deployments.
+The UI and API are one Cloudflare Worker. `custom-worker.ts` sends `/api/*` to `worker/index.ts` and every other request to the OpenNext handler. D1 is bound as `DB`. The complete schema is in `worker/schema.sql`; numbered migrations live in `worker/migrations/`.
 
-From the repo root:
+From the repo root, after Cloudflare access is available:
 
 ```bash
-npm install --prefix worker
-cd worker
-cf auth login
-cf deploy
-cf d1 list
-cf d1 migrations apply <DATABASE_ID> --dir migrations
+npx wrangler d1 migrations apply khidngern --remote
+npm run deploy
 ```
 
-`cf deploy` can create the `khidngern` D1 database when the binding has a name and no id. Apply the migration after the first deploy (or after `cf d1 create --name khidngern`).
+Documented production host: `https://khidngern.justforfluke.workers.dev`. D1 database id `87e3267c-efb4-422e-9c96-e234ef74d747`. Leave `NEXT_PUBLIC_SYNC_URL` empty so the browser calls that same host. Do not put the owner code in the share URL.
 
-Live origin: `https://khidngern.justforfluke.workers.dev`. D1 database id `87e3267c-efb4-422e-9c96-e234ef74d747`. Set `NEXT_PUBLIC_SYNC_URL` to that origin (no trailing slash) when building the app. Leave it empty only when the app and the Worker share a host.
-
-Do not run `cf init`, `cf dev`, `cf build`, or `cf deploy` from the Next.js root. Use `npm run worker:deploy` or run those commands inside `worker/`.
-
-The Next.js app can keep running where it is until the UI is served from the same Worker. Do not put the owner code in the share URL.
+`npm --prefix worker test` still builds the API Worker for Miniflare. Do not deploy that API-only Worker over the combined app.

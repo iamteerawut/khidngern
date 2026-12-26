@@ -13,7 +13,7 @@ type LoadState = "loading" | "ready" | "missing" | "revoked";
 
 /** One trip by id, with actions bound to it. */
 export function useTrip(id: string) {
-  const { trips, ready, updateTrip, claimTrip, deleteTrip, importTrip, refreshGuest } = useTrips();
+  const { trips, ready, updateTrip, claimTrip, deleteTrip, importTrip, refreshGuest, openOwnerTrip } = useTrips();
   const toast = useToast();
   const trip = trips.find((x) => x.id === id);
   const sync = useGuestSync(id, !!trip && !isOwner(trip), refreshGuest);
@@ -47,6 +47,7 @@ export function useTrip(id: string) {
     toast,
     update: (fn: (t: Trip) => Trip) => updateTrip(id, fn),
     claim: (secret: string) => claimTrip(id, secret),
+    openOwner: (secret: string) => openOwnerTrip(id, secret),
     remove: () => deleteTrip(id),
   };
 }
